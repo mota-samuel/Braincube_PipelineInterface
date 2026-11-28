@@ -1,0 +1,69 @@
+:root{
+  --menu-largura: 216px;
+  --menu-bg: var(--painel, #121a24);
+  --menu-borda: var(--borda, #1f2b38);
+  --menu-texto: var(--texto, #e6edf3);
+  --menu-fraco: var(--fraco, #7d8b9a);
+  --menu-ativo: var(--vazio, #4cc2ff);
+}
+
+body.com-menu{padding-left:var(--menu-largura)}
+
+.menu-lateral{
+  position:fixed; inset:0 auto 0 0; width:var(--menu-largura);
+  display:flex; flex-direction:column;
+  background:var(--menu-bg); border-right:1px solid var(--menu-borda);
+  z-index:50;
+}
+
+.menu-marca{
+  padding:18px 18px 16px; border-bottom:1px solid var(--menu-borda);
+  display:flex; flex-direction:column; gap:3px;
+}
+.menu-marca strong{color:var(--menu-texto); font-size:15px; letter-spacing:.2px}
+.menu-marca span{color:var(--menu-fraco); font-size:10px; text-transform:uppercase; letter-spacing:.08em}
+
+.menu-itens{display:flex; flex-direction:column; gap:2px; padding:12px 10px; flex:1}
+.menu-itens a{
+  display:flex; align-items:center; gap:10px;
+  padding:9px 12px; border-radius:6px; text-decoration:none;
+  color:var(--menu-fraco); font-size:13px;
+}
+.menu-itens a:hover{background:rgba(255,255,255,.04); color:var(--menu-texto)}
+.menu-itens a[aria-current="page"]{
+  color:var(--menu-texto); background:rgba(76,194,255,.10);
+  box-shadow:inset 2px 0 0 var(--menu-ativo);
+}
+.menu-itens a .icone{width:16px; text-align:center; opacity:.85}
+.menu-itens a[hidden]{display:none}
+
+.menu-rodape{
+  border-top:1px solid var(--menu-borda); padding:12px;
+  display:flex; align-items:center; justify-content:space-between; gap:8px;
+}
+.menu-rodape #menu-usuario{
+  color:var(--menu-fraco); font-size:11px; overflow:hidden;
+  text-overflow:ellipsis; white-space:nowrap;
+}
+.menu-rodape button{
+  background:transparent; border:1px solid var(--menu-borda);
+  color:var(--menu-fraco); border-radius:6px; padding:4px 10px;
+  font:inherit; font-size:11px; cursor:pointer; flex:none;
+}
+.menu-rodape button:hover{color:var(--erro, #ff6b6b); border-color:var(--erro, #ff6b6b)}
+
+/* Telas estreitas: menu colapsa para uma faixa superior com botao */
+.menu-toggle{
+  display:none; position:fixed; top:10px; left:10px; z-index:60;
+  background:var(--menu-bg); border:1px solid var(--menu-borda);
+  color:var(--menu-texto); border-radius:6px; padding:6px 10px;
+  font:inherit; font-size:13px; cursor:pointer;
+}
+
+@media (max-width:860px){
+  body.com-menu{padding-left:0; padding-top:48px}
+  .menu-lateral{width:100%; inset:0 0 auto 0; height:auto; max-height:60vh}
+  .menu-lateral[data-aberto="false"] .menu-itens,
+  .menu-lateral[data-aberto="false"] .menu-rodape{display:none}
+  .menu-toggle{display:block}
+}

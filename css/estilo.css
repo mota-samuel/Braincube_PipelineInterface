@@ -167,3 +167,39 @@ body.login button{
 }
 body.login button:disabled{opacity:.6; cursor:default}
 body.login #aviso{color:var(--erro); font-size:12px; min-height:16px; margin:0}
+
+.link{
+  color:var(--vazio); text-decoration:none; font-size:12px;
+  border:1px solid var(--borda); border-radius:6px; padding:4px 10px;
+}
+.link:hover{border-color:var(--vazio)}
+
+.form-linha{
+  display:flex; flex-wrap:wrap; gap:12px; align-items:flex-end;
+}
+.form-linha label{
+  display:flex; flex-direction:column; gap:5px;
+  font-size:11px; color:var(--fraco); flex:1 1 160px;
+}
+.form-linha input,.form-linha select{
+  background:var(--bg); border:1px solid var(--borda); border-radius:6px;
+  padding:8px 10px; color:var(--texto); font:inherit; font-size:13px;
+}
+.form-linha input:focus,.form-linha select:focus{
+  outline:none; border-color:var(--vazio);
+}
+.form-linha button.primario{
+  background:var(--vazio); color:#08111d; border:0; border-radius:6px;
+  padding:9px 18px; font:inherit; font-weight:600; cursor:pointer;
+}
+.form-linha button.primario:disabled{opacity:.6; cursor:default}
+
+td.acoes{white-space:nowrap}
+td.acoes button{
+  background:transparent; border:1px solid var(--borda); color:var(--fraco);
+  border-radius:6px; padding:3px 9px; font:inherit; font-size:11px;
+  cursor:pointer; margin-right:4px;
+}
+td.acoes button:hover{color:var(--texto); border-color:var(--neutro)}
+td.acoes button.perigo:hover{color:var(--erro); border-color:var(--erro)}
+td.acoes button:disabled{opacity:.5; cursor:default}

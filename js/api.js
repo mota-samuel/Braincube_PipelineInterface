@@ -4,9 +4,6 @@ class ErroApi extends Error {
   constructor(mensagem, status, tipo) {
     super(mensagem);
     this.status = status;
-    // "http"   = a API respondeu, mas com erro
-    // "rede"   = não chegou a responder (CORS, offline, DNS, TLS)
-    // "auth"   = 401
     this.tipo = tipo || "http";
   }
 }
@@ -15,14 +12,12 @@ async function chamar(caminho, opcoes = {}) {
   let resposta;
   try {
     resposta = await fetch(BASE + caminho, {
-      // "include" envia o cookie tanto em mesma origem quanto cross-origin.
       credentials: "include",
       cache: "no-store",
       mode: "cors",
       ...opcoes,
     });
   } catch (_) {
-    // fetch só rejeita em falha de rede ou bloqueio de CORS.
     throw new ErroApi(
       "Falha de conexao com a API. Verifique a URL, o CORS e o certificado.",
       0,
@@ -49,6 +44,12 @@ async function chamar(caminho, opcoes = {}) {
   return resposta.status === 204 ? null : resposta.json();
 }
 
+const json = (dados) => ({
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify(dados),
+});
+
 const querystring = (parametros) => {
   const p = new URLSearchParams();
   Object.entries(parametros).forEach(([chave, valor]) => {
@@ -60,11 +61,7 @@ const querystring = (parametros) => {
 
 window.api = {
   sessao: () => chamar("/sessao"),
-  entrar: (usuario, senha) => chamar("/login", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ usuario, senha }),
-  }),
+  entrar: (usuario, senha) => chamar("/login", json({ usuario, senha })),
   sair: () => chamar("/logout", { method: "POST" }),
   estado: () => chamar("/estado"),
   historico: (dia) => chamar("/historico" + querystring({ dia })),
@@ -73,5 +70,21 @@ window.api = {
   eventos: (dia, nivel) => chamar("/eventos" + querystring({ dia, nivel })),
   logoEmpresa: () => BASE + "/logos/empresa",
   logoGrupo: () => BASE + "/logos/grupo",
+
+  usuarios: {
+    listar: () => chamar("/usuarios"),
+    criar: (dados) => chamar("/usuarios", json(dados)),
+    senha: (nome, senha) =>
+      chamar("/usuarios/" + encodeURIComponent(nome) + "/senha", json({ senha })),
+    alterar: (nome, dados) =>
+      chamar("/usuarios/" + encodeURIComponent(nome), {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(dados),
+      }),
+    remover: (nome) =>
+      chamar("/usuarios/" + encodeURIComponent(nome), { method: "DELETE" }),
+  },
+
   ErroApi,
 };
