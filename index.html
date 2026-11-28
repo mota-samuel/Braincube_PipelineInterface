@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Braincube ETL - painel</title>
+<link rel="stylesheet" href="css/estilo.css">
+</head>
+<body>
+
+<header>
+  <img id="logo-empresa" alt="empresa" hidden>
+  <div id="cabecalho">
+    <h1>Braincube ETL</h1>
+    <span id="agora"></span>
+    <span id="offline"> sem resposta do scheduler</span>
+  </div>
+  <div id="usuario">
+    <span id="nome-usuario"></span>
+    <button type="button" id="sair">Sair</button>
+  </div>
+  <img id="logo-grupo" alt="grupo" hidden>
+</header>
+
+<h2>Desempenho
+  <select id="filtro-data"></select>
+</h2>
+
+<div class="desempenho">
+  <div class="desempenho-topo">
+    <span class="titulo">Resumo geral do dia</span>
+    <span class="nota" id="nota-dia"></span>
+  </div>
+
+  <div class="kpis">
+    <div class="kpi total">
+      <div class="rotulo">Total de execucoes</div>
+      <div class="valor" id="kpi-total">0</div>
+      <div class="pct" id="kpi-total-pct">sem registros</div>
+      <div class="mini"><i id="barra-total"></i></div>
+    </div>
+    <div class="kpi ok">
+      <div class="rotulo">OK</div>
+      <div class="valor" id="kpi-ok">0</div>
+      <div class="pct" id="kpi-ok-pct">0%</div>
+      <div class="mini"><i id="barra-ok"></i></div>
+    </div>
+    <div class="kpi falha">
+      <div class="rotulo">Falhas</div>
+      <div class="valor" id="kpi-falha">0</div>
+      <div class="pct" id="kpi-falha-pct">0%</div>
+      <div class="mini"><i id="barra-falha"></i></div>
+    </div>
+  </div>
+
+  <div class="jobs-grade" id="jobs-cards"></div>
+</div>
+
+<h2>Graficos</h2>
+
+<div class="graficos">
+  <div class="grafico">
+    <h3>Execucoes por dia</h3>
+    <div class="sub">ultimos 14 dias com registro</div>
+    <div id="graf-serie"></div>
+    <div class="legenda">
+      <span><i style="background:var(--ok)"></i>OK</span>
+      <span><i style="background:var(--erro)"></i>Falhas</span>
+    </div>
+  </div>
+
+  <div class="grafico">
+    <h3>Duracao media por job</h3>
+    <div class="sub" id="sub-duracao">do dia selecionado</div>
+    <div id="graf-duracao"></div>
+    <div class="legenda">
+      <span><i style="background:var(--vazio)"></i>duracao media</span>
+      <span><i style="background:var(--neutro)"></i>min / max</span>
+    </div>
+  </div>
+</div>
+
+<div class="barra"><i id="progresso"></i></div>
+<div id="resumo"></div>
+
+<h2>Consultas em execucao</h2>
+<div id="consultas" class="grade"></div>
+
+<h2>Jobs</h2>
+<table>
+  <thead>
+    <tr>
+      <th>Job</th><th>Situacao</th><th>Ultimo</th><th>Duracao</th>
+      <th>Proxima</th><th>Consultas</th>
+    </tr>
+  </thead>
+  <tbody id="jobs"></tbody>
+</table>
+
+<h2>Eventos
+  <select id="filtro-nivel">
+    <option value="">Todos os tipos</option>
+  </select>
+</h2>
+<div id="eventos"></div>
+
+<script src="config.js"></script>
+<script src="js/api.js"></script>
+<script src="js/app.js"></script>
+
+</body>
+</html>
