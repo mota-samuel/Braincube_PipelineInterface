@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agenda · Braincube ETL</title>
+<link rel="stylesheet" href="css/estilo.css">
+<link rel="stylesheet" href="css/menu.css">
+<link rel="stylesheet" href="css/agenda.css">
+</head>
+<body>
+<main class="conteudo">
+  <header class="topo-pagina">
+    <div>
+      <h1>Agenda</h1>
+      <p id="agenda-arquivo" class="fraco">carregando…</p>
+    </div>
+    <div class="acoes-topo">
+      <button type="button" id="btn-atualizar" class="botao-secundario">Atualizar</button>
+      <button type="button" id="btn-novo" class="botao">Novo job</button>
+    </div>
+  </header>
+
+  <div id="aviso" class="aviso" hidden></div>
+  <div id="erro-geral" class="aviso erro" hidden></div>
+
+  <section class="bloco">
+    <table class="tabela-jobs">
+      <thead>
+        <tr>
+          <th scope="col">Job</th>
+          <th scope="col">Agendamento</th>
+          <th scope="col">Consultas</th>
+          <th scope="col">Situação</th>
+          <th scope="col" class="col-acoes">Ações</th>
+        </tr>
+      </thead>
+      <tbody id="corpo-jobs"></tbody>
+    </table>
+    <p id="vazio" class="fraco" hidden>Nenhum job cadastrado. Use "Novo job" para criar o primeiro.</p>
+  </section>
+
+  <section class="bloco">
+    <div class="bloco-topo">
+      <h2>Execuções manuais</h2>
+      <span class="fraco" id="execucoes-nota">sessão atual</span>
+    </div>
+    <table class="tabela-exec">
+      <thead>
+        <tr>
+          <th scope="col">Início</th>
+          <th scope="col">Job</th>
+          <th scope="col">Consulta</th>
+          <th scope="col">Status</th>
+          <th scope="col">Duração</th>
+          <th scope="col">Linhas</th>
+          <th scope="col">Detalhe</th>
+        </tr>
+      </thead>
+      <tbody id="corpo-exec"></tbody>
+    </table>
+    <p id="exec-vazio" class="fraco">Nenhuma execução manual nesta sessão.</p>
+  </section>
+</main>
+
+<!-- Formulário de criação e edição -->
+<dialog id="dlg-job" class="dlg">
+  <form id="form-job" method="dialog" novalidate>
+    <h2 id="dlg-titulo">Novo job</h2>
+
+    <label class="campo">
+      <span>Nome do job</span>
+      <input id="f-nome" type="text" maxlength="80" autocomplete="off" required>
+      <small class="fraco">Não pode ser alterado depois de criado.</small>
+    </label>
+
+    <div class="campo">
+      <span>Frequência</span>
+      <div class="linha-campos">
+        <select id="f-tipo">
+          <option value="daily">Diário</option>
+          <option value="weekly">Semanal</option>
+          <option value="monthly">Mensal</option>
+          <option value="every">A cada N minutos</option>
+        </select>
+        <select id="f-dia-semana" hidden>
+          <option value="mon">segunda</option>
+          <option value="tue">terça</option>
+          <option value="wed">quarta</option>
+          <option value="thu">quinta</option>
+          <option value="fri">sexta</option>
+          <option value="sat">sábado</option>
+          <option value="sun">domingo</option>
+        </select>
+        <input id="f-dia-mes" type="number" min="1" max="31" step="1" value="1" hidden>
+        <input id="f-intervalo" type="number" min="1" step="1" value="60" hidden>
+        <input id="f-hora" type="time" value="08:00">
+      </div>
+      <small id="f-preview" class="fraco"></small>
+    </div>
+
+    <div class="campo">
+      <span>Consultas deste job</span>
+      <div id="f-consultas" class="lista-consultas"></div>
+      <div class="linha-campos">
+        <input id="f-consulta-manual" type="text" placeholder="adicionar consulta pelo nome" autocomplete="off">
+        <button type="button" id="btn-add-consulta" class="botao-secundario">Adicionar</button>
+      </div>
+    </div>
+
+    <label class="campo checkbox">
+      <input id="f-ativo" type="checkbox" checked>
+      <span>Job ativo (desmarque para pausar)</span>
+    </label>
+
+    <div id="dlg-erro" class="aviso erro" hidden></div>
+
+    <div class="dlg-acoes">
+      <button type="button" id="btn-cancelar" class="botao-secundario">Cancelar</button>
+      <button type="submit" id="btn-salvar" class="botao">Salvar</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Execução manual -->
+<dialog id="dlg-executar" class="dlg">
+  <form id="form-executar" method="dialog" novalidate>
+    <h2>Rodar agora</h2>
+    <p class="fraco" id="exec-alvo"></p>
+
+    <label class="campo">
+      <span>Consulta</span>
+      <select id="e-consulta"></select>
+    </label>
+
+    <p class="nota">
+      A execução usa o mesmo lock do ciclo automático. Se um tick estiver em
+      curso, ela é recusada. O resultado não entra no histórico do painel nem
+      dispara e-mail.
+    </p>
+
+    <div id="exec-erro" class="aviso erro" hidden></div>
+
+    <div class="dlg-acoes">
+      <button type="button" id="btn-exec-cancelar" class="botao-secundario">Fechar</button>
+      <button type="submit" id="btn-exec-rodar" class="botao">Executar</button>
+    </div>
+  </form>
+</dialog>
+
+<script src="config.js"></script>
+<script src="js/api.js"></script>
+<script src="js/menu.js"></script>
+<script src="js/agenda.js"></script>
+</body>
+</html>
