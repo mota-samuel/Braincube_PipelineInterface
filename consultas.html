@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Consultas · Braincube ETL</title>
+<link rel="stylesheet" href="css/estilo.css">
+<link rel="stylesheet" href="css/menu.css">
+<link rel="stylesheet" href="css/consultas.css">
+</head>
+<body>
+<main class="conteudo">
+  <header class="topo-pagina">
+    <div>
+      <h1>Consultas</h1>
+      <p id="dir-consultas" class="fraco">carregando…</p>
+    </div>
+    <div class="acoes-topo">
+      <button type="button" id="btn-nova" class="botao-secundario">Nova consulta</button>
+      <button type="button" id="btn-publicar" class="botao" disabled>Publicar</button>
+    </div>
+  </header>
+
+  <div id="aviso" class="aviso" hidden></div>
+  <div id="erro-geral" class="aviso erro" hidden></div>
+
+  <div class="layout">
+    <aside class="col-lista">
+      <div class="col-topo"><h2>Publicadas</h2><span id="contagem-pub" class="fraco"></span></div>
+      <ul id="lista-publicadas" class="lista"></ul>
+      <div class="col-topo"><h2>Rascunhos</h2><span id="contagem-rasc" class="fraco"></span></div>
+      <ul id="lista-rascunhos" class="lista"></ul>
+    </aside>
+
+    <section class="col-form">
+      <div class="form-topo">
+        <span id="form-nome" class="form-nome">selecione uma consulta</span>
+        <span id="form-estado" class="fraco">—</span>
+        <div class="form-acoes">
+          <button type="button" id="btn-descartar" class="botao-min">descartar</button>
+          <button type="button" id="btn-excluir" class="botao-min perigo">excluir</button>
+        </div>
+      </div>
+
+      <div id="erros" class="erros" hidden></div>
+      <div id="campos" class="campos"></div>
+
+      <div class="preview-topo">
+        <h2>Pré-visualização</h2>
+        <div class="preview-acoes">
+          <label class="fraco">linhas <input id="limite" type="number" min="1" max="500" value="50"></label>
+          <button type="button" id="btn-preview" class="botao-secundario">Executar</button>
+        </div>
+      </div>
+      <div id="estrutura" class="estrutura"></div>
+      <div id="preview-info" class="fraco"></div>
+      <div id="preview-tabela" class="tabela-scroll"></div>
+    </section>
+
+    <aside class="col-ajuda">
+      <h2>Ajuda</h2>
+      <div id="ajuda" class="ajuda">
+        <p class="fraco">Passe o mouse sobre um campo para ver a explicação.</p>
+      </div>
+    </aside>
+  </div>
+</main>
+
+<dialog id="dlg-nova" class="dlg">
+  <form id="form-nova" method="dialog" novalidate>
+    <h2>Nova consulta</h2>
+    <label class="campo">
+      <span>Nome</span>
+      <input id="nova-nome" type="text" maxlength="80" autocomplete="off" required>
+      <small class="fraco">Usado em jobs.queries e em compose. Não pode repetir nome existente.</small>
+    </label>
+    <div id="nova-erro" class="aviso erro" hidden></div>
+    <div class="dlg-acoes">
+      <button type="button" id="btn-nova-cancelar" class="botao-secundario">Cancelar</button>
+      <button type="submit" class="botao">Criar</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dlg-publicar" class="dlg">
+  <form id="form-publicar" method="dialog" novalidate>
+    <h2>Publicar alterações</h2>
+    <p class="fraco">Estas mudanças vão para o arquivo em config/queries:</p>
+    <div id="lista-alteracoes" class="alteracoes"></div>
+    <div id="publicar-erro" class="aviso erro" hidden></div>
+    <div class="dlg-acoes">
+      <button type="button" id="btn-publicar-cancelar" class="botao-secundario">Cancelar</button>
+      <button type="submit" class="botao">Confirmar publicação</button>
+    </div>
+  </form>
+</dialog>
+
+<script src="config.js"></script>
+<script src="js/api.js"></script>
+<script src="js/menu.js"></script>
+<script src="js/consultas.js"></script>
+</body>
+</html>

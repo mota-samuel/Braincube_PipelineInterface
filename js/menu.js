@@ -8,6 +8,7 @@
   const ITENS = [
     { href: "index.html", titulo: "Painel", icone: "\u25a6" },
     { href: "agenda.html", titulo: "Agenda", icone: "\u25f4", soAdmin: true },
+    { href: "consultas.html", titulo: "Consultas", icone: "\u25a4", soAdmin: true },
     { href: "usuarios.html", titulo: "Usuarios", icone: "\u25cd", soAdmin: true },
   ];
 
