@@ -1,0 +1,11 @@
+/* Estrutura comum das páginas sem CSS próprio.
+
+ * O afastamento lateral vem de body.com-menu em menu.css, que substitui o
+ padding-left do body. agenda.css e consultas.css ainda somam 20px dentro
+ de .conteudo; sem isso o texto cola na borda do menu.
+
+ [hidden] com !important porque .form-linha define display e venceria o
+ atributo hidden em blocos que precisam ser ocultados. */
+.conteudo { max-width: none; margin: 0; padding: 20px 20px 40px }
+
+[hidden] { display: none !important }
