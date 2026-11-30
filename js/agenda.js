@@ -30,6 +30,7 @@
 
   function resolverBase() {
     const candidatos = [
+      window.ETL_API,
       window.API_BASE, window.API_URL,
       window.API && window.API.base, window.API && window.API.baseUrl,
       window.CONFIG && window.CONFIG.apiBase, window.config && window.config.apiBase,
@@ -37,7 +38,7 @@
     const achado = candidatos.find((v) => typeof v === "string" && v.trim());
     if (achado) return achado.trim().replace(/\/+$/, "");
     if (location.port === "8765") return "";
-    return "http://127.0.0.1:8765";
+    return location.protocol + "//" + location.hostname + ":8765";
   }
 
   const BASE = resolverBase();
