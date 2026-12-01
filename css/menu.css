@@ -17,9 +17,11 @@ body.com-menu{padding-left:var(--menu-largura)}
 }
 
 .menu-marca{
-  padding:18px 18px 16px; border-bottom:1px solid var(--menu-borda);
-  display:flex; flex-direction:column; gap:3px;
+  padding:16px 16px 14px; border-bottom:1px solid var(--menu-borda);
+  display:flex; align-items:center; gap:10px;
 }
+.menu-marca img{width:34px; height:34px; flex:none; display:block}
+.menu-marca > div{display:flex; flex-direction:column; gap:2px; min-width:0}
 .menu-marca strong{color:var(--menu-texto); font-size:15px; letter-spacing:.2px}
 .menu-marca span{color:var(--menu-fraco); font-size:10px; text-transform:uppercase; letter-spacing:.08em}
 
@@ -66,4 +68,5 @@ body.com-menu{padding-left:var(--menu-largura)}
   .menu-lateral[data-aberto="false"] .menu-itens,
   .menu-lateral[data-aberto="false"] .menu-rodape{display:none}
   .menu-toggle{display:block}
+  .menu-marca{padding-left:56px}
 }

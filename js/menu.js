@@ -43,8 +43,9 @@
 
     menu.innerHTML =
       '<div class="menu-marca">' +
-        "<strong>Braincube ETL</strong>" +
-        "<span>monitoramento</span>" +
+        '<img src="img/icone.svg" alt="" width="34" height="34">' +
+        "<div><strong>Braincube ETL</strong>" +
+        "<span>monitoramento</span></div>" +
       "</div>" +
       '<nav class="menu-itens">' + itens + "</nav>" +
       '<div class="menu-rodape">' +
