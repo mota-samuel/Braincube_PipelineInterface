@@ -37,12 +37,54 @@ textarea:focus-visible{
 .item-acao:hover{color:var(--texto,#e6edf3);border-color:var(--vazio,#4cc2ff)}
 .item-acao.perigo:hover{color:var(--erro,#ff6b6b);border-color:var(--erro,#ff6b6b)}
 
-/* Faixa de ações de tratamento, no topo */
-.faixa{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:flex-start;background:var(--painel,#121a24);border:1px solid var(--borda,#1f2b38);border-radius:10px;padding:8px 10px;margin-bottom:12px}
-.grupo-faixa{display:flex;flex-direction:column;gap:5px;padding-right:14px;border-right:1px solid var(--borda,#1f2b38)}
-.grupo-faixa:last-child{border-right:0;padding-right:0}
-.rotulo-grupo{font-size:10px;text-transform:uppercase;letter-spacing:.07em;color:var(--fraco,#7d8b9a)}
-.botoes-faixa{display:flex;flex-wrap:wrap;gap:6px}
+/* Faixa de opções no topo, no estilo do Power Query: grupos separados por
+ * linha vertical, nome do grupo embaixo, botões grandes (ícone em cima) e
+ * pequenos empilhados (ícone à esquerda). */
+.faixa{position:relative;display:flex;align-items:stretch;background:var(--painel,#121a24);border:1px solid var(--borda,#1f2b38);border-radius:10px;padding:6px 34px 4px 6px;margin-bottom:12px}
+.faixa-grupos{display:flex;align-items:stretch;overflow-x:auto;scrollbar-width:thin;min-width:0}
+.faixa-dinamica{display:contents}
+.grupo-faixa{display:flex;flex-direction:column;justify-content:space-between;gap:4px;padding:0 8px;border-right:1px solid var(--borda,#1f2b38);flex:none}
+.grupo-faixa:last-child{border-right:0}
+.botoes-faixa{display:flex;align-items:stretch;gap:2px;min-height:78px}
+.rotulo-grupo{margin:0;font-size:10px;font-weight:400;text-align:center;letter-spacing:.04em;color:var(--fraco,#7d8b9a);white-space:nowrap}
+.pilha{display:flex;flex-direction:column;justify-content:flex-start;gap:1px}
+
+.bf{font:inherit;font-size:12px;color:var(--texto,#e6edf3);background:transparent;border:1px solid transparent;border-radius:6px;cursor:pointer;display:flex;align-items:center;gap:7px;padding:3px 8px 3px 5px;white-space:nowrap;text-align:left;position:relative}
+.bf:hover{background:rgba(255,255,255,.05);border-color:var(--borda,#1f2b38)}
+.bf:active{background:rgba(76,194,255,.10)}
+.bf[disabled]{opacity:.4;cursor:not-allowed;background:transparent;border-color:transparent}
+.bf .ic{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.bf .ic .ac{stroke:var(--vazio,#4cc2ff)}
+.bf .ic .ac-cheio{fill:var(--vazio,#4cc2ff);stroke:none}
+
+.bf-grande{flex-direction:column;justify-content:flex-start;gap:5px;width:78px;padding:6px 4px;white-space:normal;text-align:center;line-height:1.2}
+.bf-grande .ic{width:30px;height:30px;stroke-width:1.4}
+.bf-grande span:not(.selo-erro){font-size:12px}
+
+.bf.perigo:not([disabled]):hover{color:var(--erro,#ff6b6b);border-color:rgba(255,107,107,.35)}
+.bf.perigo:not([disabled]):hover .ic .ac{stroke:var(--erro,#ff6b6b)}
+.bf-primario:not([disabled]){background:rgba(76,194,255,.12);border-color:rgba(76,194,255,.35);color:var(--vazio,#4cc2ff)}
+.bf-primario:not([disabled]):hover{background:rgba(76,194,255,.2)}
+
+.bf .selo-erro{position:absolute;top:2px;right:8px;margin:0}
+
+.recolher{position:absolute;right:6px;bottom:6px;width:24px;height:24px;display:grid;place-items:center;padding:0;background:transparent;border:1px solid transparent;border-radius:5px;color:var(--fraco,#7d8b9a);cursor:pointer}
+.recolher:hover{color:var(--texto,#e6edf3);border-color:var(--borda,#1f2b38)}
+.recolher svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .15s}
+
+/* Recolhida: uma linha só de ícones. O nome continua no botão para leitor de
+ * tela (escondido só visualmente) e aparece no title ao passar o mouse. */
+.faixa.recolhida{padding-top:3px;padding-bottom:3px}
+.faixa.recolhida .rotulo-grupo{display:none}
+.faixa.recolhida .botoes-faixa{min-height:0}
+.faixa.recolhida .pilha{flex-direction:row}
+.faixa.recolhida .grupo-faixa{padding:0 5px}
+.faixa.recolhida .bf,.faixa.recolhida .bf-grande{flex-direction:row;width:auto;padding:5px;gap:0}
+.faixa.recolhida .bf-grande .ic{width:18px;height:18px;stroke-width:1.6}
+.faixa.recolhida .bf span:not(.selo-erro){position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}
+.faixa.recolhida .bf .selo-erro{top:-3px;right:-3px;min-width:14px;height:14px;font-size:9px}
+.faixa.recolhida .recolher{bottom:auto;top:50%;transform:translateY(-50%)}
+.faixa.recolhida .recolher svg{transform:rotate(180deg)}
 
 /* Layout de três colunas */
 .layout{display:grid;grid-template-columns:220px minmax(0,1fr) 300px;gap:12px;align-items:stretch;height:calc(100vh - 220px);min-height:520px}
@@ -169,7 +211,6 @@ textarea:focus-visible{
 .alteracoes .valores{color:var(--fraco,#7d8b9a);font-size:11px}
 
 /* Botão e resumo das configurações avançadas, no formulário principal */
-#btn-avancado{flex:none;gap:2px}
 .selo-erro{margin-left:6px;min-width:16px;height:16px;padding:0 4px;border-radius:99px;background:var(--erro,#ff6b6b);color:#1a0606;font-size:10px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box}
 .resumo-avancado{display:flex;flex-wrap:wrap;gap:6px;flex:none}
 .resumo-item{font:inherit;font-size:11px;display:inline-flex;gap:6px;align-items:baseline;max-width:100%;background:rgba(255,255,255,.03);border:1px solid var(--borda,#1f2b38);border-radius:99px;padding:3px 10px;color:var(--texto,#e6edf3);cursor:pointer;min-width:0}
@@ -210,7 +251,6 @@ textarea:focus-visible{
   .layout{grid-template-columns:1fr;height:auto}
   .col-lista,.col-form,.col-direita{height:auto;max-height:none;overflow:visible}
   .painel-ajuda{max-height:none}
-  .grupo-faixa{border-right:0;padding-right:0}
 }
 @media (max-width:900px){
   .avancado-corpo{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr) auto}

@@ -21,25 +21,62 @@
   <div id="erro-geral" class="aviso erro" hidden></div>
 
   <nav id="faixa" class="faixa" aria-label="Ações da consulta">
-    <div class="grupo-faixa">
-      <span class="rotulo-grupo">Consulta</span>
-      <div class="botoes-faixa">
-        <button type="button" id="btn-nova" class="botao-secundario">Nova consulta</button>
-        <button type="button" id="btn-descartar" class="botao-secundario" disabled>Descartar</button>
-        <button type="button" id="btn-excluir" class="botao-secundario perigo" disabled>Excluir</button>
-        <button type="button" id="btn-publicar" class="botao" disabled>Publicar</button>
-      </div>
+    <div class="faixa-grupos">
+      <section class="grupo-faixa" aria-labelledby="gf-consulta">
+        <div class="botoes-faixa">
+          <button type="button" id="btn-nova" class="bf bf-grande" title="Criar uma consulta nova">
+            <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path class="ac" d="M12 11v6M9 14h6"/></svg>
+            <span>Nova consulta</span>
+          </button>
+          <div class="pilha">
+            <button type="button" id="btn-descartar" class="bf" disabled title="Descartar o rascunho e voltar à versão publicada">
+              <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.3-5.7"/><path class="ac" d="M4 4v4h4"/></svg>
+              <span>Descartar</span>
+            </button>
+            <button type="button" id="btn-excluir" class="bf perigo" disabled title="Excluir a consulta publicada (guarda backup)">
+              <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/><path class="ac" d="M10 11v6M14 11v6"/></svg>
+              <span>Excluir</span>
+            </button>
+          </div>
+          <button type="button" id="btn-publicar" class="bf bf-grande bf-primario" disabled title="Publicar o rascunho em config/queries">
+            <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18a5 5 0 0 1-.6-10A6 6 0 0 1 18 9a4.5 4.5 0 0 1-.5 9"/><path class="ac" d="M12 20v-8M9 15l3-3 3 3"/></svg>
+            <span>Publicar</span>
+          </button>
+        </div>
+        <h2 id="gf-consulta" class="rotulo-grupo">Consulta</h2>
+      </section>
+
+      <section class="grupo-faixa" aria-labelledby="gf-configurar">
+        <div class="botoes-faixa">
+          <button type="button" id="btn-avancado" class="bf bf-grande" disabled
+            aria-haspopup="dialog" aria-controls="dlg-avancado"
+            title="Dados básicos, janela, filtros, arquivo de saída…">
+            <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle class="ac" cx="15" cy="6" r="2"/><circle class="ac" cx="9" cy="12" r="2"/><circle class="ac" cx="17" cy="18" r="2"/></svg>
+            <span>Configurações avançadas</span>
+            <span id="avancado-erros" class="selo-erro" hidden></span>
+          </button>
+        </div>
+        <h2 id="gf-configurar" class="rotulo-grupo">Configurar</h2>
+      </section>
+
+      <section class="grupo-faixa" aria-labelledby="gf-visualizar">
+        <div class="botoes-faixa">
+          <button type="button" id="btn-faixa-executar" class="bf bf-grande" disabled title="Salvar e executar a pré-visualização">
+            <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18"/><path class="ac ac-cheio" d="M10 12v5l4.5-2.5z"/></svg>
+            <span>Executar</span>
+          </button>
+        </div>
+        <h2 id="gf-visualizar" class="rotulo-grupo">Visualizar</h2>
+      </section>
+
+      <!-- Grupos de etapas: montados pelo consultas.js a partir do esquema -->
+      <div id="botoes-regras" class="faixa-dinamica"></div>
     </div>
 
-    <div class="grupo-faixa">
-      <span class="rotulo-grupo">Adicionar etapa</span>
-      <div id="botoes-regras" class="botoes-faixa"></div>
-    </div>
-
-    <div class="grupo-faixa">
-      <span class="rotulo-grupo">Seções</span>
-      <div id="botoes-grupos" class="botoes-faixa"></div>
-    </div>
+    <button type="button" id="btn-recolher-faixa" class="recolher" aria-expanded="true"
+      aria-controls="faixa" title="Recolher a faixa de opções">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg>
+    </button>
   </nav>
 
   <div class="layout">
@@ -54,11 +91,6 @@
       <div class="form-topo">
         <span id="form-nome" class="form-nome">selecione uma consulta</span>
         <span id="form-estado" class="fraco" role="status" aria-live="polite">—</span>
-        <button type="button" id="btn-avancado" class="botao-secundario" disabled
-          aria-haspopup="dialog" aria-controls="dlg-avancado">
-          <span aria-hidden="true">⚙</span>&nbsp;Configurações avançadas
-          <span id="avancado-erros" class="selo-erro" hidden></span>
-        </button>
       </div>
 
       <div id="resumo-avancado" class="resumo-avancado" hidden></div>
