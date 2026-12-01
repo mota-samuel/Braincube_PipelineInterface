@@ -163,6 +163,40 @@
   </div>
 </dialog>
 
+<dialog id="dlg-etapa" class="dlg dlg-avancado dlg-etapa" aria-labelledby="etapa-titulo">
+  <div class="avancado-caixa">
+    <header class="avancado-topo">
+      <div>
+        <h2 id="etapa-titulo">Etapa</h2>
+        <p id="etapa-sub" class="fraco">—</p>
+      </div>
+      <span id="etapa-estado" class="fraco" aria-live="polite"></span>
+      <button type="button" id="btn-etapa-fechar" class="botao-min" aria-label="Fechar">✕</button>
+    </header>
+
+    <div id="etapa-erros-lista" class="erros" hidden aria-live="polite"></div>
+
+    <div class="avancado-corpo">
+      <!-- Todas as etapas ficam aqui (a coleta lê todas); só a ativa aparece. -->
+      <div id="campos-etapas" class="campos avancado-campos etapa-campos"></div>
+      <aside class="avancado-ajuda">
+        <h3>Ajuda</h3>
+        <div id="ajuda-etapa" class="ajuda" aria-live="polite">
+          <p class="fraco">Passe o mouse ou o foco sobre um campo para ver a explicação.</p>
+        </div>
+      </aside>
+    </div>
+
+    <footer class="dlg-acoes">
+      <button type="button" id="btn-etapa-anterior" class="botao-secundario">‹ Anterior</button>
+      <button type="button" id="btn-etapa-proxima" class="botao-secundario">Próxima ›</button>
+      <span class="fraco dica-salvar">Salvo no rascunho automaticamente.</span>
+      <button type="button" id="btn-etapa-excluir" class="botao-secundario perigo">Excluir etapa</button>
+      <button type="button" id="btn-etapa-ok" class="botao">Concluir</button>
+    </footer>
+  </div>
+</dialog>
+
 <dialog id="dlg-nova" class="dlg">
   <form id="form-nova" method="dialog" novalidate>
     <h2>Nova consulta</h2>
