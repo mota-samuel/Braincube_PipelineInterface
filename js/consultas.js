@@ -6,18 +6,23 @@
  * Fluxo: escolher consulta → editar campos → salvar (vira rascunho) →
  * pré-visualizar → publicar com resumo das alterações.
  *
- * Três regras contra perda de dados:
+ * Regras contra perda de dados:
  *   1. antes de qualquer re-render, a tela é sincronizada para o state —
  *      senão o redesenho descarta o que foi digitado;
  *   2. o filtro é editado como JSON e a remoção total exige confirmação,
  *      porque a API do Braincube responde HTTP 500 sem filtro;
  *   3. o salvamento automático nunca abre diálogo: quando a remoção exige
- *      confirmação, ele aborta e espera uma ação explícita.
+ *      confirmação, ele aborta e espera uma ação explícita;
+ *   4. salvamentos são enfileirados, nunca concorrentes;
+ *   5. ao trocar de consulta, descartar ou excluir, os salvamentos pendentes
+ *      da consulta anterior são invalidados por "geração" e não tocam a
+ *      tela nova.
  */
 (() => {
-  const BASE = resolverBase();
+  const BASE = (window.ETL_API || "").replace(/\/+$/, "");
   const API = "/api/v1";
   const DEBOUNCE_SALVAR = 900;
+  const SELETOR_AJUDA = "[data-chave],[data-regra-campo],[data-filtro]";
 
   const state = {
     lista: { publicadas: [], rascunhos: [], aviso: null },
@@ -30,24 +35,14 @@
     publicado: false,
     alteracoes: [],
     pendente: false,
+    edicoes: 0,
+    geracao: 0,
     erroFiltro: null,
     timer: null,
+    fila: Promise.resolve(false),
   };
 
   const el = (id) => document.getElementById(id);
-
-  function resolverBase() {
-    const candidatos = [
-      window.ETL_API,
-      window.API_BASE, window.API_URL,
-      window.API && window.API.base, window.API && window.API.baseUrl,
-      window.CONFIG && window.CONFIG.apiBase, window.config && window.config.apiBase,
-    ];
-    const achado = candidatos.find((v) => typeof v === "string" && v.trim());
-    if (achado) return achado.trim().replace(/\/+$/, "");
-    if (location.port === "8765") return "";
-    return location.protocol + "//" + location.hostname + ":8765";
-  }
 
   const esc = (v) => String(v == null ? "" : v).replace(/[&<>"]/g, (c) => (
     { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]
@@ -113,6 +108,10 @@
     return "c-" + chave.replace(/[.]/g, "-");
   }
 
+  function idDaRegra(indice, chave) {
+    return "r-" + indice + "-" + chave.replace(/[.]/g, "-");
+  }
+
   function criarControle(campo, valor) {
     const tipo = campo.tipo;
     const id = idDoCampo(campo.chave);
@@ -145,8 +144,8 @@
     if (tipo === "numero") {
       return '<div class="campo"><label for="' + id + '">' + esc(campo.rotulo) + "</label>" +
         '<input type="number" id="' + id + '" data-chave="' + esc(campo.chave) + '"' +
-        (campo.min != null ? ' min="' + campo.min + '"' : "") +
-        (campo.max != null ? ' max="' + campo.max + '"' : "") +
+        (campo.min != null ? ' min="' + esc(campo.min) + '"' : "") +
+        (campo.max != null ? ' max="' + esc(campo.max) + '"' : "") +
         ' value="' + esc(valor == null ? "" : valor) + '"' + bloqueado + "></div>";
     }
 
@@ -176,20 +175,17 @@
   function controlesDeObjeto(campo, item, indice, prefixo) {
     return (campo.subcampos || []).map((sub) => {
       const valor = item ? item[sub.chave] : null;
-
       if (sub.tipo === "booleano") {
         return '<select data-sub="' + esc(sub.chave) + '" data-indice="' + indice + '">' +
           '<option value="true"' + (valor === true ? " selected" : "") + ">sim</option>" +
           '<option value="false"' + (valor !== true ? " selected" : "") + ">não</option></select>";
       }
-
       if (sub.tipo === "selecao") {
         return '<select data-sub="' + esc(sub.chave) + '" data-indice="' + indice + '">' +
           (sub.opcoes || []).map((o) =>
             '<option value="' + esc(o) + '"' + (String(valor) === String(o) ? " selected" : "") +
             ">" + esc(o) + "</option>").join("") + "</select>";
       }
-
       return '<input type="text" data-sub="' + esc(sub.chave) + '" data-indice="' + indice +
         '" value="' + esc(valor == null ? "" : valor) + '" placeholder="' +
         esc(sub.rotulo) + '">';
@@ -200,28 +196,39 @@
 
   function renderObjetosEm(alvo, campo, itens, prefixo) {
     if (!alvo) return;
-    const cols = (campo.subcampos || []).length;
+    const colunas = (campo.subcampos || []).length || 1;
     const lista = Array.isArray(itens) ? itens : [];
-
     alvo.innerHTML = lista.length
       ? lista.map((item, indice) =>
-          '<div class="objeto" data-indice="' + indice + '" style="grid-template-columns:repeat(' +
-          cols + ',1fr) auto">' + controlesDeObjeto(campo, item, indice, prefixo) + "</div>"
+          '<div class="objeto" data-indice="' + indice + '" style="--colunas:' + colunas + '">' +
+          controlesDeObjeto(campo, item, indice, prefixo) + "</div>"
         ).join("")
       : '<span class="dica">nenhum item</span>';
+  }
+
+  function rotuloRegra(indice, campo) {
+    return '<label for="' + idDaRegra(indice, campo.chave) + '">' + esc(campo.rotulo) + "</label>";
   }
 
   function renderRegras() {
     const alvo = el("campos").querySelector('.grupo[data-grupo="rules"] .regras');
     if (!alvo || !state.esquema) return;
-
-    const tipos = Object.keys(state.esquema.regras || {});
+    const tiposConhecidos = Object.keys(state.esquema.regras || {});
 
     alvo.innerHTML = state.regras.map((regra, indice) => {
-      const def = state.esquema.regras[regra.type] || { rotulo: regra.type, campos: [] };
+      const def = (state.esquema.regras || {})[regra.type] ||
+        { rotulo: regra.type, campos: [] };
 
-      const seletor = '<select data-regra-tipo="' + indice + '">' +
-        tipos.map((t) => '<option value="' + esc(t) + '"' +
+      // Tipo que não existe no esquema (vindo do YAML) aparece com o nome
+      // original, para não ser trocado em silêncio pelo primeiro tipo.
+      const opcaoDesconhecida = tiposConhecidos.includes(regra.type)
+        ? ""
+        : '<option value="' + esc(regra.type) + '" selected>' + esc(regra.type) +
+          " (desconhecido)</option>";
+
+      const seletor = '<select data-regra-tipo="' + indice + '" aria-label="tipo da regra">' +
+        opcaoDesconhecida +
+        tiposConhecidos.map((t) => '<option value="' + esc(t) + '"' +
           (regra.type === t ? " selected" : "") + ">" +
           esc(state.esquema.regras[t].rotulo) + "</option>").join("") + "</select>";
 
@@ -235,50 +242,48 @@
             '<button type="button" class="item-acao" data-add-objeto="' + esc(prefixo) +
             '">adicionar</button></div>';
         }
-
         if (campo.tipo === "lista") {
           const texto = Array.isArray(valor) ? valor.join("\n") : (valor == null ? "" : String(valor));
-          return '<div class="campo"><label>' + esc(campo.rotulo) + "</label>" +
-            '<textarea data-regra-campo="' + esc(campo.chave) + '" data-regra-indice="' + indice +
-            '" data-tipo="lista">' + esc(texto) + "</textarea></div>";
+          return '<div class="campo">' + rotuloRegra(indice, campo) +
+            '<textarea id="' + idDaRegra(indice, campo.chave) + '" data-regra-campo="' +
+            esc(campo.chave) + '" data-regra-indice="' + indice + '" data-tipo="lista">' +
+            esc(texto) + "</textarea></div>";
         }
-
         if (campo.tipo === "selecao") {
-          return '<div class="campo"><label>' + esc(campo.rotulo) + "</label>" +
-            '<select data-regra-campo="' + esc(campo.chave) + '" data-regra-indice="' + indice + '">' +
+          return '<div class="campo">' + rotuloRegra(indice, campo) +
+            '<select id="' + idDaRegra(indice, campo.chave) + '" data-regra-campo="' +
+            esc(campo.chave) + '" data-regra-indice="' + indice + '">' +
             (campo.opcoes || []).map((o) => '<option value="' + esc(o) + '"' +
               (String(valor) === String(o) ? " selected" : "") + ">" + esc(o) +
               "</option>").join("") + "</select></div>";
         }
-
         if (campo.tipo === "numero") {
-          return '<div class="campo"><label>' + esc(campo.rotulo) + "</label>" +
-            '<input type="number" data-regra-campo="' + esc(campo.chave) +
-            '" data-regra-indice="' + indice + '" value="' +
-            esc(valor == null ? "" : valor) + '"></div>';
+          return '<div class="campo">' + rotuloRegra(indice, campo) +
+            '<input type="number" id="' + idDaRegra(indice, campo.chave) +
+            '" data-regra-campo="' + esc(campo.chave) + '" data-regra-indice="' + indice +
+            '" value="' + esc(valor == null ? "" : valor) + '"></div>';
         }
-
-        return '<div class="campo"><label>' + esc(campo.rotulo) + "</label>" +
-          '<input type="text" data-regra-campo="' + esc(campo.chave) +
-          '" data-regra-indice="' + indice + '" value="' +
-          esc(valor == null ? "" : valor) + '"></div>';
+        return '<div class="campo">' + rotuloRegra(indice, campo) +
+          '<input type="text" id="' + idDaRegra(indice, campo.chave) +
+          '" data-regra-campo="' + esc(campo.chave) + '" data-regra-indice="' + indice +
+          '" value="' + esc(valor == null ? "" : valor) + '"></div>';
       }).join("");
 
       return '<div class="regra" data-indice="' + indice + '">' +
         '<div class="regra-topo"><span class="indice">' + (indice + 1) + "</span>" + seletor +
         '<button type="button" class="item-acao" data-mover="' + indice +
-        '" data-dir="-1">↑</button>' +
+        '" data-dir="-1" aria-label="mover para cima">↑</button>' +
         '<button type="button" class="item-acao" data-mover="' + indice +
-        '" data-dir="1">↓</button>' +
+        '" data-dir="1" aria-label="mover para baixo">↓</button>' +
         '<button type="button" class="item-acao perigo" data-remover-regra="' + indice +
-        '">×</button></div>' +
+        '" aria-label="remover regra">×</button></div>' +
         (def.ajuda ? '<p class="dica">' + esc(def.ajuda) + "</p>" : "") +
         campos + "</div>";
     }).join("") ||
       '<p class="dica">Nenhuma regra. A consulta devolve os dados como vêm da origem.</p>';
 
     state.regras.forEach((regra, indice) => {
-      const def = state.esquema.regras[regra.type];
+      const def = (state.esquema.regras || {})[regra.type];
       if (!def) return;
       (def.campos || []).filter((c) => c.tipo === "objetos").forEach((campo) => {
         const prefixo = "rules." + indice + "." + campo.chave;
@@ -290,7 +295,12 @@
 
   function renderFormulario() {
     const alvo = el("campos");
-    if (!state.esquema) { alvo.innerHTML = ""; return; }
+    if (!state.esquema) {
+      alvo.innerHTML = "";
+      renderFaixa();
+      renderEtapas();
+      return;
+    }
 
     alvo.innerHTML = state.esquema.grupos.map((grupo) => {
       if (grupo.tipo === "regras") {
@@ -316,6 +326,12 @@
 
     renderRegras();
     aplicarDependencias();
+    renderFaixa();
+    renderEtapas();
+  }
+
+  function valorDoControle(control) {
+    return control.type === "checkbox" ? String(control.checked) : String(control.value);
   }
 
   function aplicarDependencias() {
@@ -327,9 +343,70 @@
         const bloco = document.getElementById(idDoCampo(campo.chave));
         if (!pai || !bloco) return;
         const wrapper = bloco.closest(".campo");
-        if (wrapper) wrapper.hidden = String(pai.value) !== String(campo.depende.valor);
+        if (wrapper) wrapper.hidden = valorDoControle(pai) !== String(campo.depende.valor);
       });
     });
+  }
+
+  // --- faixa de ações e lista de etapas ---------------------------------
+
+  /* Os botões vêm do esquema, não do HTML: tipos de regra e seções
+   * aparecem automaticamente conforme o back-end os declara. */
+  function renderFaixa() {
+    const regras = el("botoes-regras");
+    const grupos = el("botoes-grupos");
+    if (!regras || !grupos) return;
+    if (!state.esquema) {
+      regras.innerHTML = "";
+      grupos.innerHTML = "";
+      return;
+    }
+
+    const tipos = state.esquema.regras || {};
+    regras.innerHTML = Object.keys(tipos).map((t) =>
+      '<button type="button" class="botao-secundario" data-add-regra="' + esc(t) + '">' +
+      esc(tipos[t].rotulo || t) + "</button>").join("");
+
+    grupos.innerHTML = (state.esquema.grupos || [])
+      .filter((g) => g.tipo !== "regras")
+      .map((g) => '<button type="button" class="botao-secundario" data-ir-grupo="' +
+        esc(g.id) + '">' + esc(g.titulo) + "</button>").join("");
+  }
+
+  function renderEtapas() {
+    const alvo = el("etapas");
+    if (!alvo) return;
+    const tipos = (state.esquema && state.esquema.regras) || {};
+    alvo.innerHTML = state.regras.length
+      ? state.regras.map((r, i) => {
+          const nome = (tipos[r.type] && tipos[r.type].rotulo) || r.type;
+          return '<li><button type="button" class="etapa-item" data-ir-regra="' + i + '">' +
+            '<span class="n">' + (i + 1) + "</span>" + esc(nome) + "</button></li>";
+        }).join("")
+      : '<li class="fraco">Nenhuma etapa.</li>';
+  }
+
+  function irParaGrupo(id) {
+    const alvo = el("campos").querySelector('.grupo[data-grupo="' + id + '"]');
+    if (alvo) alvo.scrollIntoView({ block: "start", behavior: "smooth" });
+  }
+
+  function irParaRegra(indice) {
+    const alvo = el("campos").querySelector('.regra[data-indice="' + indice + '"]');
+    if (alvo) alvo.scrollIntoView({ block: "center", behavior: "smooth" });
+  }
+
+  function adicionarRegra(tipo) {
+    if (!state.nome || !state.esquema) {
+      mostrarErroGeral("Selecione ou crie uma consulta antes de adicionar etapas.");
+      return;
+    }
+    if (!tipo || !(state.esquema.regras || {})[tipo]) return;
+    sincronizarTela();
+    state.regras.push({ type: tipo });
+    renderFormulario();
+    marcarPendente(true);
+    agendarSalvar();
   }
 
   // --- coletar e sincronizar ---------------------------------------------
@@ -345,7 +422,6 @@
 
   function coletar() {
     const valores = {};
-
     el("campos")
       .querySelectorAll("input[data-chave], select[data-chave], textarea[data-chave]")
       .forEach((control) => {
@@ -355,7 +431,6 @@
     el("campos").querySelectorAll(".objetos[data-chave]").forEach((bloco) => {
       const chave = bloco.dataset.chave;
       if (chave.startsWith("rules.")) return;
-
       valores[chave] = Array.from(bloco.querySelectorAll(".objeto")).map((linha) => {
         const registro = {};
         linha.querySelectorAll("[data-sub]").forEach((control) => {
@@ -367,18 +442,17 @@
 
     /* Filtro como JSON. Objeto vazio e texto vazio significam "sem filtro",
      * que o backend traduz removendo a chave do arquivo. Essa remoção só é
-     * liberada depois de confirmação, em salvar(interativo). */
+     * liberada depois de confirmação, em executarSalvar(interativo). */
     let filtro = {};
     let erroFiltro = null;
     const area = el("campos").querySelector("[data-filtro]");
-
     if (area) {
       const texto = area.value.trim();
       if (texto) {
         try {
           const lido = JSON.parse(texto);
           if (typeof lido !== "object" || lido === null || Array.isArray(lido)) {
-            erroFiltro = 'o filtro precisa ser um objeto JSON, como ' +
+            erroFiltro = "o filtro precisa ser um objeto JSON, como " +
               '{"BETWEEN": ["dataset", "{window.start}", "{window.end}"]}';
           } else {
             filtro = lido;
@@ -434,6 +508,7 @@
 
   function marcarPendente(valor) {
     state.pendente = Boolean(valor);
+    if (valor) state.edicoes += 1;
     const alvo = el("form-estado");
     alvo.classList.toggle("pendente", state.pendente);
     if (state.pendente) alvo.textContent = "alterações não salvas…";
@@ -444,12 +519,27 @@
     state.timer = setTimeout(() => salvar(false), DEBOUNCE_SALVAR);
   }
 
+  function cancelarSalvamentoAgendado() {
+    clearTimeout(state.timer);
+    state.timer = null;
+  }
+
+  /* Enfileira: cada salvamento espera o anterior. Captura a geração atual:
+   * se a consulta mudar antes de ele rodar, ele não faz nada. */
+  function salvar(interativo = false) {
+    const geracao = state.geracao;
+    const tarefa = state.fila.then(() => executarSalvar(interativo, geracao));
+    state.fila = tarefa.catch(() => false);
+    return tarefa;
+  }
+
   /* interativo=false vem do debounce: nunca abre diálogo. Quando a remoção
    * do filtro exigiria confirmação, ele aborta e o rascunho mantém o filtro
    * anterior. interativo=true vem de Executar e Publicar: aí sim pergunta. */
-  async function salvar(interativo = false) {
-    if (!state.nome || !state.esquema) return false;
+  async function executarSalvar(interativo, geracao) {
+    if (geracao !== state.geracao || !state.nome || !state.esquema) return false;
 
+    const nome = state.nome;
     const dados = coletar();
     state.valores = dados.valores;
     state.filtro = dados.filtro;
@@ -466,7 +556,6 @@
     const publicado = state.filtroPublicado || {};
     const tinhaFiltro = Object.keys(publicado).length > 0;
     const semFiltro = Object.keys(dados.filtro).length === 0;
-
     let confirmarRemocao = false;
 
     if (tinhaFiltro && semFiltro) {
@@ -476,7 +565,6 @@
         el("btn-publicar").disabled = true;
         return false;
       }
-
       const ok = window.confirm(
         "O filtro desta consulta será removido do rascunho.\n\n" +
         "Versão publicada: " + JSON.stringify(publicado) + "\n\n" +
@@ -489,15 +577,21 @@
       confirmarRemocao = true;
     }
 
+    const edicoesNoEnvio = state.edicoes;
+
     try {
       const resultado = await req(
-        "PUT", "/queries/" + encodeURIComponent(state.nome) + "/form", {
+        "PUT", "/queries/" + encodeURIComponent(nome) + "/form", {
           valores: dados.valores,
           filtro: dados.filtro,
           regras: dados.regras,
           confirmar_remocao_filtro: confirmarRemocao,
         }
       );
+
+      // Trocou de consulta durante o envio: a gravação já ocorreu para a
+      // consulta antiga, mas a tela atual não deve ser alterada por ela.
+      if (geracao !== state.geracao) return Boolean(resultado.ok);
 
       const alteracoes = resultado.alteracoes || {};
       state.alteracoes = alteracoes.linhas || [];
@@ -510,7 +604,8 @@
       el("btn-publicar").disabled = !resultado.ok || semMudanca;
       el("btn-descartar").disabled = !alteracoes.tem_rascunho;
 
-      marcarPendente(false);
+      // Se o usuário editou durante o envio, o aviso "não salvo" permanece.
+      if (state.edicoes === edicoesNoEnvio) marcarPendente(false);
       el("form-estado").textContent = resultado.ok
         ? (semMudanca ? "sem alterações" : "rascunho salvo")
         : "corrija os erros";
@@ -521,12 +616,13 @@
         caixa.textContent = resultado.aviso_formatacao;
       }
 
-      if (!(state.lista.rascunhos || []).some((r) => r.nome === state.nome)) {
+      if (!(state.lista.rascunhos || []).some((r) => r.nome === nome)) {
         carregarLista();
       }
 
       return Boolean(resultado.ok);
     } catch (erro) {
+      if (geracao !== state.geracao) return false;
       el("form-estado").textContent = "falha ao salvar: " + erro.message;
       renderErros([{ campo: null, mensagem: erro.message }]);
       return false;
@@ -535,7 +631,11 @@
 
   function renderErros(erros) {
     const caixa = el("erros");
-    if (!erros || !erros.length) { caixa.hidden = true; caixa.innerHTML = ""; return; }
+    if (!erros || !erros.length) {
+      caixa.hidden = true;
+      caixa.innerHTML = "";
+      return;
+    }
     caixa.hidden = false;
     caixa.innerHTML = "<ul>" + erros.map((e) =>
       "<li>" + (e.campo ? "<b>" + esc(e.campo) + "</b>: " : "") + esc(e.mensagem) + "</li>"
@@ -544,18 +644,18 @@
 
   function renderEstrutura(estrutura) {
     const alvo = el("estrutura");
-    if (!estrutura) { alvo.innerHTML = ""; return; }
-
+    if (!estrutura) {
+      alvo.innerHTML = "";
+      return;
+    }
     const etapas = (estrutura.regras || []).map((r, i) =>
       '<span class="etapa"><b>' + (i + 1) + ".</b> " + esc(r.tipo) + "</span>");
-
     const meta = [
       estrutura.colunas_saida.length + " coluna(s) de saída",
       "janela " + estrutura.janela_anos + " ano(s)",
     ];
     if (estrutura.compose) meta.push("composta");
     else if (estrutura.data_source) meta.push("origem " + estrutura.data_source);
-
     alvo.innerHTML = (etapas.join("") || '<span class="meta">sem regras</span>') +
       '<span class="meta">' + esc(meta.join(" · ")) + "</span>" +
       (estrutura.avisos || []).map((a) =>
@@ -574,6 +674,11 @@
 
     try {
       const dados = await req("GET", "/queries/" + encodeURIComponent(nome) + "/form");
+
+      // A partir daqui, salvamentos pendentes da consulta anterior são
+      // descartados: a tela passa a representar a consulta nova.
+      cancelarSalvamentoAgendado();
+      state.geracao += 1;
 
       state.nome = nome;
       if (dados.esquema) state.esquema = dados.esquema;
@@ -605,7 +710,6 @@
       renderErros(dados.erros || []);
       renderLista();
       mostrarErroGeral("");
-
       el("estrutura").innerHTML = "";
       el("preview-info").textContent = "";
       el("preview-tabela").innerHTML = "";
@@ -698,6 +802,11 @@
       );
       state.alteracoes = resumo.linhas || [];
 
+      if (!state.alteracoes.length && !resumo.consulta_nova) {
+        el("form-estado").textContent = "sem alterações para publicar";
+        return;
+      }
+
       const alvo = el("lista-alteracoes");
       alvo.innerHTML = state.alteracoes.length
         ? state.alteracoes.map((l) =>
@@ -706,7 +815,7 @@
             '<span class="campo-nome">' + esc(l.campo) + "</span>" +
             '<span class="valores">' + esc(l.antes == null ? "—" : l.antes) + " → " +
             esc(l.depois == null ? "—" : l.depois) + "</span></div>").join("")
-        : '<p class="fraco">Nenhuma diferença entre rascunho e versão publicada.</p>';
+        : "";
 
       el("publicar-erro").hidden = true;
 
@@ -724,12 +833,13 @@
   async function publicar(evento) {
     evento.preventDefault();
     el("publicar-erro").hidden = true;
+    const nome = state.nome;
 
     try {
-      await req("POST", "/queries/" + encodeURIComponent(state.nome) + "/publicar", {});
+      await req("POST", "/queries/" + encodeURIComponent(nome) + "/publicar", {});
       el("dlg-publicar").close();
       await carregarLista();
-      await abrir(state.nome);
+      await abrir(nome);
       el("form-estado").textContent = "publicado";
     } catch (erro) {
       const caixa = el("publicar-erro");
@@ -742,10 +852,15 @@
     if (!state.nome) return;
     if (!window.confirm('Descartar o rascunho de "' + state.nome + '"?')) return;
 
+    const nome = state.nome;
+    cancelarSalvamentoAgendado();
+    state.geracao += 1;
+
     try {
-      await req("DELETE", "/queries/" + encodeURIComponent(state.nome) + "/rascunho");
+      await state.fila;  // aguarda gravação em curso para não recriar o rascunho
+      await req("DELETE", "/queries/" + encodeURIComponent(nome) + "/rascunho");
       await carregarLista();
-      await abrir(state.nome);
+      await abrir(nome);
     } catch (erro) {
       mostrarErroGeral("Não foi possível descartar: " + erro.message);
     }
@@ -753,10 +868,11 @@
 
   async function excluir() {
     if (!state.nome) return;
+    const nome = state.nome;
 
     try {
       const refs = await req(
-        "GET", "/queries/" + encodeURIComponent(state.nome) + "/referencias"
+        "GET", "/queries/" + encodeURIComponent(nome) + "/referencias"
       );
       const usos = [];
       if ((refs.jobs || []).length) usos.push("jobs: " + refs.jobs.join(", "));
@@ -766,16 +882,25 @@
         ? "\n\nATENÇÃO: em uso por " + usos.join("; ") + ". Remover quebra essas execuções."
         : "";
 
-      if (!window.confirm('Excluir "' + state.nome + '"?\n\nUm backup datado é guardado.' + aviso)) {
+      if (!window.confirm('Excluir "' + nome + '"?\n\nUm backup datado é guardado.' + aviso)) {
         return;
       }
 
+      cancelarSalvamentoAgendado();
+      state.geracao += 1;
+      await state.fila;  // aguarda gravação em curso antes de apagar
+
       await req(
         "DELETE",
-        "/queries/" + encodeURIComponent(state.nome) + (usos.length ? "?forcar=1" : "")
+        "/queries/" + encodeURIComponent(nome) + (usos.length ? "?forcar=1" : "")
       );
 
       state.nome = null;
+      state.esquema = null;
+      state.valores = {};
+      state.filtro = {};
+      state.filtroPublicado = {};
+      state.regras = [];
       el("campos").innerHTML = "";
       el("form-nome").textContent = "selecione uma consulta";
       el("form-estado").textContent = "—";
@@ -786,6 +911,8 @@
       el("preview-tabela").innerHTML = "";
       el("preview-info").textContent = "";
       marcarPendente(false);
+      renderFaixa();
+      renderEtapas();
       await carregarLista();
     } catch (erro) {
       mostrarErroGeral("Não foi possível excluir: " + erro.message);
@@ -794,8 +921,14 @@
 
   // --- ajuda -------------------------------------------------------------
 
-  function encontrarAjuda(chave) {
+  function encontrarAjuda(chave, tipoRegra) {
     if (!state.esquema) return null;
+
+    if (tipoRegra) {
+      const campos = ((state.esquema.regras || {})[tipoRegra] || {}).campos || [];
+      const campo = campos.find((c) => c.chave === chave);
+      return campo ? [campo.rotulo, campo.ajuda || "Campo da regra."] : null;
+    }
 
     for (const grupo of state.esquema.grupos || []) {
       for (const campo of grupo.campos || []) {
@@ -804,40 +937,62 @@
         }
       }
     }
-
-    for (const tipo of Object.keys(state.esquema.regras || {})) {
-      for (const campo of state.esquema.regras[tipo].campos || []) {
-        if (campo.chave === chave) return [campo.rotulo, campo.ajuda || "Campo da regra."];
-      }
-    }
-
     return null;
   }
 
-  function mostrarAjuda(chave) {
-    const info = encontrarAjuda(chave);
+  function mostrarAjuda(chave, tipoRegra) {
+    const info = encontrarAjuda(chave, tipoRegra);
     if (!info) return;
     el("ajuda").innerHTML =
       '<p class="ajuda-campo">' + esc(info[0]) + "</p><p>" + esc(info[1]) + "</p>";
   }
 
+  function mostrarAjudaDoAlvo(evento) {
+    const alvo = evento.target.closest(SELETOR_AJUDA);
+    if (!alvo) return;
+
+    if (alvo.dataset.regraCampo) {
+      const bloco = alvo.closest(".regra");
+      const seletor = bloco && bloco.querySelector("[data-regra-tipo]");
+      mostrarAjuda(alvo.dataset.regraCampo, seletor ? seletor.value : null);
+      return;
+    }
+    mostrarAjuda(alvo.dataset.chave || "filter", null);
+  }
+
   // --- eventos -----------------------------------------------------------
 
   function ligarEventos() {
-    el("lista-publicadas").addEventListener("click", (e) => {
-      const b = e.target.closest("button[data-nome]");
+    el("lista-publicadas").addEventListener("click", (evento) => {
+      const b = evento.target.closest("button[data-nome]");
       if (b) abrir(b.dataset.nome);
     });
 
-    el("lista-rascunhos").addEventListener("click", (e) => {
-      const b = e.target.closest("button[data-nome]");
+    el("lista-rascunhos").addEventListener("click", (evento) => {
+      const b = evento.target.closest("button[data-nome]");
       if (b) abrir(b.dataset.nome);
+    });
+
+    // Faixa de ações: adicionar etapa e ir para uma seção
+    el("faixa").addEventListener("click", (evento) => {
+      const add = evento.target.closest("[data-add-regra]");
+      if (add) {
+        adicionarRegra(add.dataset.addRegra);
+        return;
+      }
+      const ir = evento.target.closest("[data-ir-grupo]");
+      if (ir) irParaGrupo(ir.dataset.irGrupo);
+    });
+
+    // Etapas aplicadas: rola até a regra correspondente
+    el("etapas").addEventListener("click", (evento) => {
+      const item = evento.target.closest("[data-ir-regra]");
+      if (item) irParaRegra(Number(item.dataset.irRegra));
     });
 
     el("campos").addEventListener("input", () => {
       marcarPendente(true);
       agendarSalvar();
-
       const area = el("campos").querySelector("[data-filtro]");
       if (area && document.activeElement === area) {
         try {
@@ -849,27 +1004,30 @@
       }
     });
 
-    el("campos").addEventListener("change", () => {
+    // Um único listener de change
+    el("campos").addEventListener("change", (evento) => {
+      const seletor = evento.target.closest("[data-regra-tipo]");
+      if (seletor) {
+        sincronizarTela();
+        state.regras[Number(seletor.dataset.regraTipo)] = { type: seletor.value };
+        renderFormulario();
+        marcarPendente(true);
+        agendarSalvar();
+        return;
+      }
       aplicarDependencias();
       marcarPendente(true);
       agendarSalvar();
     });
 
-    el("campos").addEventListener("mouseover", (evento) => {
-      const alvo = evento.target.closest("[data-chave],[data-regra-campo],[data-filtro]");
-      if (!alvo) return;
-      mostrarAjuda(alvo.dataset.chave || alvo.dataset.regraCampo || "filter");
-    });
+    // Ajuda por mouse e por teclado
+    el("campos").addEventListener("mouseover", mostrarAjudaDoAlvo);
+    el("campos").addEventListener("focusin", mostrarAjudaDoAlvo);
 
     el("campos").addEventListener("click", (evento) => {
-      if (evento.target.id === "btn-add-regra") {
-        sincronizarTela();
-        const tipos = Object.keys(state.esquema.regras || {});
-        if (!tipos.length) return;
-        state.regras.push({ type: tipos[0] });
-        renderFormulario();
-        marcarPendente(true);
-        agendarSalvar();
+      if (evento.target.closest("#btn-add-regra")) {
+        const primeiro = Object.keys((state.esquema && state.esquema.regras) || {})[0];
+        adicionarRegra(primeiro);
         return;
       }
 
@@ -904,7 +1062,6 @@
         sincronizarTela();
         const chave = removerObjeto.dataset.removerObjeto;
         const indice = Number(removerObjeto.dataset.indice);
-
         if (chave.startsWith("rules.")) {
           const partes = chave.split(".");
           const regra = state.regras[Number(partes[1])];
@@ -913,7 +1070,6 @@
         } else if (Array.isArray(state.valores[chave])) {
           state.valores[chave].splice(indice, 1);
         }
-
         renderFormulario();
         marcarPendente(true);
         agendarSalvar();
@@ -924,7 +1080,6 @@
       if (addObjeto) {
         sincronizarTela();
         const chave = addObjeto.dataset.addObjeto;
-
         if (chave.startsWith("rules.")) {
           const partes = chave.split(".");
           const regra = state.regras[Number(partes[1])];
@@ -934,26 +1089,13 @@
             regra[nomeCampo].push({});
           }
         } else {
-          state.valores[chave] = Array.isArray(state.valores[chave])
-            ? state.valores[chave] : [];
+          state.valores[chave] = Array.isArray(state.valores[chave]) ? state.valores[chave] : [];
           state.valores[chave].push({});
         }
-
         renderFormulario();
         marcarPendente(true);
         agendarSalvar();
       }
-    });
-
-    el("campos").addEventListener("change", (evento) => {
-      const seletor = evento.target.closest("[data-regra-tipo]");
-      if (!seletor) return;
-      sincronizarTela();
-      const indice = Number(seletor.dataset.regraTipo);
-      state.regras[indice] = { type: seletor.value };
-      renderFormulario();
-      marcarPendente(true);
-      agendarSalvar();
     });
 
     el("btn-preview").addEventListener("click", previsualizar);
@@ -1005,6 +1147,8 @@
 
   function iniciar() {
     ligarEventos();
+    renderFaixa();
+    renderEtapas();
     carregarLista();
   }
 

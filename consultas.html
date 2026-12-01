@@ -15,34 +15,48 @@
       <h1>Consultas</h1>
       <p id="dir-consultas" class="fraco">carregando…</p>
     </div>
-    <div class="acoes-topo">
-      <button type="button" id="btn-nova" class="botao-secundario">Nova consulta</button>
-      <button type="button" id="btn-publicar" class="botao" disabled>Publicar</button>
-    </div>
   </header>
 
   <div id="aviso" class="aviso" hidden></div>
   <div id="erro-geral" class="aviso erro" hidden></div>
 
+  <nav id="faixa" class="faixa" aria-label="Ações da consulta">
+    <div class="grupo-faixa">
+      <span class="rotulo-grupo">Consulta</span>
+      <div class="botoes-faixa">
+        <button type="button" id="btn-nova" class="botao-secundario">Nova consulta</button>
+        <button type="button" id="btn-descartar" class="botao-secundario" disabled>Descartar</button>
+        <button type="button" id="btn-excluir" class="botao-secundario perigo" disabled>Excluir</button>
+        <button type="button" id="btn-publicar" class="botao" disabled>Publicar</button>
+      </div>
+    </div>
+
+    <div class="grupo-faixa">
+      <span class="rotulo-grupo">Adicionar etapa</span>
+      <div id="botoes-regras" class="botoes-faixa"></div>
+    </div>
+
+    <div class="grupo-faixa">
+      <span class="rotulo-grupo">Seções</span>
+      <div id="botoes-grupos" class="botoes-faixa"></div>
+    </div>
+  </nav>
+
   <div class="layout">
-    <aside class="col-lista">
+    <aside class="col-lista" aria-label="Consultas">
       <div class="col-topo"><h2>Publicadas</h2><span id="contagem-pub" class="fraco"></span></div>
       <ul id="lista-publicadas" class="lista"></ul>
       <div class="col-topo"><h2>Rascunhos</h2><span id="contagem-rasc" class="fraco"></span></div>
       <ul id="lista-rascunhos" class="lista"></ul>
     </aside>
 
-    <section class="col-form">
+    <section class="col-form" aria-label="Formulário da consulta">
       <div class="form-topo">
         <span id="form-nome" class="form-nome">selecione uma consulta</span>
-        <span id="form-estado" class="fraco">—</span>
-        <div class="form-acoes">
-          <button type="button" id="btn-descartar" class="botao-min">descartar</button>
-          <button type="button" id="btn-excluir" class="botao-min perigo">excluir</button>
-        </div>
+        <span id="form-estado" class="fraco" role="status" aria-live="polite">—</span>
       </div>
 
-      <div id="erros" class="erros" hidden></div>
+      <div id="erros" class="erros" hidden aria-live="polite"></div>
       <div id="campos" class="campos"></div>
 
       <div class="preview-topo">
@@ -52,16 +66,29 @@
           <button type="button" id="btn-preview" class="botao-secundario">Executar</button>
         </div>
       </div>
-      <div id="estrutura" class="estrutura"></div>
       <div id="preview-info" class="fraco"></div>
       <div id="preview-tabela" class="tabela-scroll"></div>
     </section>
 
-    <aside class="col-ajuda">
-      <h2>Ajuda</h2>
-      <div id="ajuda" class="ajuda">
-        <p class="fraco">Passe o mouse sobre um campo para ver a explicação.</p>
-      </div>
+    <aside class="col-direita" aria-label="Propriedades, etapas e ajuda">
+      <section class="painel">
+        <h2>Propriedades</h2>
+        <div id="estrutura" class="estrutura"></div>
+      </section>
+
+      <section class="painel painel-grow">
+        <h2>Etapas aplicadas</h2>
+        <ol id="etapas" class="etapas">
+          <li class="fraco">Nenhuma etapa.</li>
+        </ol>
+      </section>
+
+      <section class="painel painel-ajuda">
+        <h2>Ajuda</h2>
+        <div id="ajuda" class="ajuda" aria-live="polite">
+          <p class="fraco">Passe o mouse ou o foco sobre um campo para ver a explicação.</p>
+        </div>
+      </section>
     </aside>
   </div>
 </main>
