@@ -218,3 +218,10 @@ test("avisa quando o publicado mudou depois do rascunho e volta ao publicado", a
   await expect(page.locator("#form-estado")).toHaveText("versão publicada");
   await expect(page.locator("#aviso-rascunho")).toBeHidden();
 });
+
+test("executar fica só na faixa de opções; a pré-visualização mantém o limite de linhas", async ({ page }) => {
+  await abrirConsulta(page, "oee_mes_mb15");
+  await expect(page.locator(".preview-acoes button")).toHaveCount(0);
+  await expect(page.locator("#limite")).toBeVisible();
+  await expect(page.locator("#btn-faixa-executar")).toBeEnabled();
+});

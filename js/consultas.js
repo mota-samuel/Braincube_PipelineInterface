@@ -1205,10 +1205,11 @@
       return;
     }
 
-    const botao = el("btn-preview");
+    // Executar fica só na faixa de opções; enquanto roda, o botão avisa.
+    const botao = el("btn-faixa-executar");
+    const rotulo = botao.querySelector("span");
     botao.disabled = true;
-    botao.textContent = "executando…";
-    el("btn-faixa-executar").disabled = true;
+    rotulo.textContent = "Executando…";
     el("preview-info").textContent = "executando, isso pode demorar…";
 
     try {
@@ -1226,9 +1227,8 @@
       el("preview-tabela").innerHTML = '<p class="vazio">' + esc(erro.message) + "</p>";
       el("preview-info").textContent = "";
     } finally {
-      botao.disabled = false;
-      botao.textContent = "Executar";
-      el("btn-faixa-executar").disabled = !state.nome;
+      rotulo.textContent = "Executar";
+      botao.disabled = !state.nome;
     }
   }
 
@@ -1703,7 +1703,6 @@
     areas().forEach((area) => ligarEventosDaArea(area));
     ligarEventosAvancado();
 
-    el("btn-preview").addEventListener("click", previsualizar);
     el("btn-faixa-executar").addEventListener("click", previsualizar);
     el("btn-recolher-faixa").addEventListener("click", () =>
       aplicarFaixaRecolhida(!el("faixa").classList.contains("recolhida")));
