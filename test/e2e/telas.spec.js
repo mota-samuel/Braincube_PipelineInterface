@@ -35,3 +35,12 @@ test("ícones e cache dos arquivos do front", async ({ request }) => {
   expect(js.headers()["cache-control"]).toBe("no-cache");
   expect((await request.get("/favicon.ico")).headers()["content-type"]).toBe("image/x-icon");
 });
+
+test("agenda e consultas mostram descrição, não caminhos do servidor", async ({ page }) => {
+  await page.goto("/agenda.html");
+  await expect(page.locator(".topo-pagina .fraco")).toHaveText("jobs, horários e execução manual");
+  await page.goto("/consultas.html");
+  await expect(page.locator(".topo-pagina .fraco")).toHaveText("extrações do Braincube, etapas e publicação");
+  await expect(page.locator("#lista-publicadas button").first()).toBeVisible();
+  expect(await page.locator("main").innerText()).not.toMatch(/config[\\/]queries|schedule\.yaml/);
+});
