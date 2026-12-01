@@ -1,0 +1,97 @@
+"""Servidor para os testes de ponta a ponta do front.
+
+Sobe a API real do back servindo este front, sobre CÓPIAS temporárias de
+config/queries, config/schedule.yaml e config/inputs: publicar ou excluir
+durante os testes nunca toca os arquivos de verdade. Não chama a API do
+Braincube (a pré-visualização não é exercitada aqui).
+
+Usuários criados: admin / senha-admin-e2e e leitor / senha-leitor-e2e.
+
+Uso:
+    python test/e2e/servidor_teste.py --porta 8799 [--back CAMINHO_DO_BACK]
+
+Sem --back, usa a variável BACK_DIR ou procura a pasta do back ao lado
+desta (BrainCube_ETL ou BraincubeETL_TableCSV).
+"""
+from __future__ import annotations
+
+import argparse
+import os
+import shutil
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+FRONT = Path(__file__).resolve().parents[2]
+
+
+def achar_back(informado: str | None) -> Path:
+    candidatos = [informado, os.environ.get("BACK_DIR"),
+                  FRONT.parent / "BrainCube_ETL", FRONT.parent / "BraincubeETL_TableCSV"]
+    for candidato in candidatos:
+        if candidato and (Path(candidato) / "src" / "api.py").exists():
+            return Path(candidato).resolve()
+    sys.exit("back não encontrado: use --back ou BACK_DIR")
+
+
+def main() -> None:
+    argumentos = argparse.ArgumentParser()
+    argumentos.add_argument("--porta", type=int, default=8799)
+    argumentos.add_argument("--back")
+    opcoes = argumentos.parse_args()
+
+    back = achar_back(opcoes.back)
+    sys.path.insert(0, str(back))
+    os.environ.setdefault("BRAINCUBE_API_KEY", "e2e")
+
+    from src.agenda import ExecutorManual, RepositorioAgenda, consultas_disponiveis
+    from src.api import Rotas, ServidorApi
+    from src.auth import Autenticador
+    from src.config import Settings
+    from src.consultas_form import EditorFormulario
+    from src.usuarios import RepositorioUsuarios
+
+    raiz = Path(tempfile.mkdtemp(prefix="etl-e2e-"))
+    config = raiz / "config"
+    shutil.copytree(back / "config" / "queries", config / "queries")
+    if (back / "config" / "inputs").is_dir():
+        shutil.copytree(back / "config" / "inputs", config / "inputs")
+    shutil.copy(back / "config" / "schedule.yaml", config / "schedule.yaml")
+
+    settings = Settings(base_url="http://braincube.invalido", braincube="e2e", api_key="e2e",
+                        data_dir=raiz / "dados", consultas_dir=config / "queries")
+    usuarios = RepositorioUsuarios(raiz / "usuarios.json")
+    usuarios.criar("admin", "senha-admin-e2e", "admin")
+    usuarios.criar("leitor", "senha-leitor-e2e", "usuario")
+    agenda = RepositorioAgenda(config / "schedule.yaml")
+
+    rotas = Rotas(
+        estado=lambda: {"agora": "01/12/2026 10:00:00",
+                        "resumo": {"total": 0, "concluidas": 0, "falhas": 0, "percentual": 0},
+                        "consultas": [], "jobs": []},
+        historico=lambda dia: {"data": dia, "total": 0, "datas": []},
+        serie=lambda: {"dias": []},
+        duracoes=lambda dia: {"data": dia, "jobs": []},
+        eventos=lambda dia, nivel: {"total": 0, "eventos": [], "truncado": False,
+                                    "niveis": ["INFO", "WARNING", "ERROR"]},
+        logos=lambda nome: None,
+        agenda=agenda,
+        executor=ExecutorManual(settings, agenda),
+        consultas=lambda: consultas_disponiveis(config / "queries"),
+        editor=EditorFormulario(settings, config / "queries"),
+    )
+    ServidorApi(rotas, Autenticador(usuarios, b"e2e-segredo-" * 3, 12), usuarios,
+                frontend=FRONT, host="127.0.0.1", porta=opcoes.porta, cookie_secure=False).iniciar()
+    print(f"servidor de teste em http://127.0.0.1:{opcoes.porta}/ (dados em {raiz})", flush=True)
+    try:
+        while True:
+            time.sleep(3600)
+    except KeyboardInterrupt:
+        pass
+    finally:
+        shutil.rmtree(raiz, ignore_errors=True)
+
+
+if __name__ == "__main__":
+    main()
