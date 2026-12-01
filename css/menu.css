@@ -1,10 +1,10 @@
 :root{
   --menu-largura: 216px;
-  --menu-bg: var(--painel, #121a24);
-  --menu-borda: var(--borda, #1f2b38);
-  --menu-texto: var(--texto, #e6edf3);
-  --menu-fraco: var(--fraco, #7d8b9a);
-  --menu-ativo: var(--vazio, #4cc2ff);
+  --menu-bg: var(--painel);
+  --menu-borda: var(--borda);
+  --menu-texto: var(--texto);
+  --menu-fraco: var(--fraco);
+  --menu-ativo: var(--destaque);
 }
 
 body.com-menu{padding-left:var(--menu-largura)}
@@ -29,9 +29,9 @@ body.com-menu{padding-left:var(--menu-largura)}
   padding:9px 12px; border-radius:6px; text-decoration:none;
   color:var(--menu-fraco); font-size:13px;
 }
-.menu-itens a:hover{background:rgba(255,255,255,.04); color:var(--menu-texto)}
+.menu-itens a:hover{background:var(--hover); color:var(--menu-texto)}
 .menu-itens a[aria-current="page"]{
-  color:var(--menu-texto); background:rgba(76,194,255,.10);
+  color:var(--menu-texto); background:var(--selecao);
   box-shadow:inset 2px 0 0 var(--menu-ativo);
 }
 .menu-itens a .icone{width:16px; text-align:center; opacity:.85}
@@ -50,7 +50,7 @@ body.com-menu{padding-left:var(--menu-largura)}
   color:var(--menu-fraco); border-radius:6px; padding:4px 10px;
   font:inherit; font-size:11px; cursor:pointer; flex:none;
 }
-.menu-rodape button:hover{color:var(--erro, #ff6b6b); border-color:var(--erro, #ff6b6b)}
+.menu-rodape button:hover{color:var(--erro); border-color:var(--erro)}
 
 /* Telas estreitas: menu colapsa para uma faixa superior com botao */
 .menu-toggle{

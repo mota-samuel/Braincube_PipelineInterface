@@ -1,89 +1,89 @@
 .conteudo{max-width:1180px;margin:0 auto;padding:24px 20px 60px}
 
 .topo-pagina{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:20px}
-.topo-pagina h1{margin:0 0 4px;font-size:22px;color:var(--texto,#e6edf3)}
+.topo-pagina h1{margin:0 0 4px;font-size:22px;color:var(--texto)}
 .topo-pagina .fraco{margin:0;font-size:12px;word-break:break-all}
 .acoes-topo{display:flex;gap:8px}
 
 .botao,.botao-secundario{
   font:inherit;font-size:13px;border-radius:6px;padding:8px 14px;cursor:pointer;
-  border:1px solid var(--borda,#1f2b38);transition:border-color .15s,color .15s;
+  border:1px solid var(--borda);transition:border-color .15s,color .15s;
 }
-.botao{background:var(--vazio,#4cc2ff);border-color:transparent;color:#06121c;font-weight:600}
+.botao{background:var(--destaque);border-color:transparent;color:var(--texto-sobre-destaque);font-weight:600}
 .botao:hover{filter:brightness(1.08)}
-.botao-secundario{background:transparent;color:var(--texto,#e6edf3)}
-.botao-secundario:hover{border-color:var(--vazio,#4cc2ff);color:var(--vazio,#4cc2ff)}
+.botao-secundario{background:transparent;color:var(--texto)}
+.botao-secundario:hover{border-color:var(--vazio);color:var(--vazio)}
 .botao[disabled],.botao-secundario[disabled]{opacity:.5;cursor:not-allowed}
 
-.bloco{background:var(--painel,#121a24);border:1px solid var(--borda,#1f2b38);border-radius:10px;padding:14px 16px;margin-bottom:18px}
+.bloco{background:var(--painel);border:1px solid var(--borda);border-radius:10px;padding:14px 16px;margin-bottom:18px}
 .bloco-topo{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:10px}
-.bloco-topo h2{margin:0;font-size:14px;color:var(--texto,#e6edf3)}
+.bloco-topo h2{margin:0;font-size:14px;color:var(--texto)}
 
 .tabela-jobs,.tabela-exec{width:100%;border-collapse:collapse;font-size:13px}
 .tabela-jobs th,.tabela-exec th{
   text-align:left;font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.06em;
-  color:var(--fraco,#7d8b9a);padding:8px 10px;border-bottom:1px solid var(--borda,#1f2b38);white-space:nowrap;
+  color:var(--fraco);padding:8px 10px;border-bottom:1px solid var(--borda);white-space:nowrap;
 }
-.tabela-jobs td,.tabela-exec td{padding:10px;border-bottom:1px solid rgba(255,255,255,.04);color:var(--texto,#e6edf3);vertical-align:middle}
+.tabela-jobs td,.tabela-exec td{padding:10px;border-bottom:1px solid var(--hover);color:var(--texto);vertical-align:middle}
 .tabela-jobs tr:last-child td,.tabela-exec tr:last-child td{border-bottom:0}
 .col-acoes{width:1%;white-space:nowrap}
 
 .nome-job{font-weight:600}
 .chips{display:flex;flex-wrap:wrap;gap:4px;max-width:340px}
-.chip{font-size:11px;padding:2px 8px;border-radius:99px;background:rgba(76,194,255,.10);color:var(--vazio,#4cc2ff);white-space:nowrap}
+.chip{font-size:11px;padding:2px 8px;border-radius:99px;background:var(--hover);color:var(--texto);white-space:nowrap}
 
 .selo{font-size:11px;padding:2px 8px;border-radius:99px;white-space:nowrap}
-.selo.ativo{background:rgba(76,255,158,.12);color:#4cff9e}
-.selo.pausado{background:rgba(255,255,255,.06);color:var(--fraco,#7d8b9a)}
-.selo.ok{background:rgba(76,255,158,.12);color:#4cff9e}
-.selo.falha{background:rgba(255,107,107,.14);color:var(--erro,#ff6b6b)}
-.selo.executando{background:rgba(255,196,76,.14);color:#ffc44c}
+.selo.ativo{background:var(--ok-fundo);color:var(--ok)}
+.selo.pausado{background:var(--hover);color:var(--fraco)}
+.selo.ok{background:var(--ok-fundo);color:var(--ok)}
+.selo.falha{background:var(--erro-fundo);color:var(--erro)}
+.selo.executando{background:var(--aviso-fundo);color:var(--exec)}
 
 .linha-acoes{display:flex;gap:6px}
 .linha-acoes button{
-  font:inherit;font-size:11px;background:transparent;border:1px solid var(--borda,#1f2b38);
-  color:var(--fraco,#7d8b9a);border-radius:5px;padding:4px 9px;cursor:pointer;
+  font:inherit;font-size:11px;background:transparent;border:1px solid var(--borda);
+  color:var(--fraco);border-radius:5px;padding:4px 9px;cursor:pointer;
 }
-.linha-acoes button:hover{color:var(--texto,#e6edf3);border-color:var(--vazio,#4cc2ff)}
-.linha-acoes button.perigo:hover{color:var(--erro,#ff6b6b);border-color:var(--erro,#ff6b6b)}
+.linha-acoes button:hover{color:var(--texto);border-color:var(--vazio)}
+.linha-acoes button.perigo:hover{color:var(--erro);border-color:var(--erro)}
 
 .aviso{border-radius:8px;padding:10px 12px;font-size:13px;margin-bottom:14px;line-height:1.45}
-.aviso{border-left:3px solid #ffc44c;background:rgba(255,196,76,.08);color:#ffd98a}
-.aviso.erro{border-left-color:var(--erro,#ff6b6b);background:rgba(255,107,107,.08);color:#ffb3b3}
+.aviso{border-left:3px solid var(--destaque);background:var(--aviso-fundo);color:var(--aviso-texto)}
+.aviso.erro{border-left-color:var(--erro);background:var(--erro-fundo);color:var(--erro-texto)}
 
 .dlg{
-  border:1px solid var(--borda,#1f2b38);border-radius:12px;padding:0;
-  background:var(--painel,#121a24);color:var(--texto,#e6edf3);
-  width:min(560px,92vw);box-shadow:0 18px 48px rgba(0,0,0,.5);
+  border:1px solid var(--borda);border-radius:12px;padding:0;
+  background:var(--painel);color:var(--texto);
+  width:min(560px,92vw);box-shadow:0 18px 48px var(--sombra);
 }
-.dlg::backdrop{background:rgba(0,0,0,.55)}
+.dlg::backdrop{background:var(--veu)}
 .dlg form{padding:20px 22px;display:flex;flex-direction:column;gap:14px}
 .dlg h2{margin:0;font-size:16px}
 
-.campo{display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--fraco,#7d8b9a)}
+.campo{display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--fraco)}
 .campo > span{text-transform:uppercase;letter-spacing:.06em;font-size:11px}
-.campo.checkbox{flex-direction:row;align-items:center;gap:8px;text-transform:none;letter-spacing:0;font-size:13px;color:var(--texto,#e6edf3)}
+.campo.checkbox{flex-direction:row;align-items:center;gap:8px;text-transform:none;letter-spacing:0;font-size:13px;color:var(--texto)}
 .campo input[type=text],.campo input[type=number],.campo input[type=time],.campo select,.linha-campos select,.linha-campos input{
   font:inherit;font-size:13px;padding:8px 10px;border-radius:6px;
-  border:1px solid var(--borda,#1f2b38);background:rgba(255,255,255,.03);color:var(--texto,#e6edf3);
+  border:1px solid var(--borda);background:var(--campo);color:var(--texto);
 }
 .campo input:disabled{opacity:.6}
 .linha-campos{display:flex;gap:8px;flex-wrap:wrap}
 .linha-campos > *{flex:1 1 120px}
 
-.lista-consultas{max-height:190px;overflow:auto;border:1px solid var(--borda,#1f2b38);border-radius:8px;padding:8px;display:flex;flex-direction:column;gap:4px}
-.lista-consultas .opcao{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--texto,#e6edf3);text-transform:none;letter-spacing:0;cursor:pointer}
+.lista-consultas{max-height:190px;overflow:auto;border:1px solid var(--borda);border-radius:8px;padding:8px;display:flex;flex-direction:column;gap:4px}
+.lista-consultas .opcao{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--texto);text-transform:none;letter-spacing:0;cursor:pointer}
 .lista-consultas .opcao input{flex:none}
 
-.nota{font-size:12px;line-height:1.5;color:var(--fraco,#7d8b9a);border-left:2px solid var(--borda,#1f2b38);padding-left:10px;margin:0}
+.nota{font-size:12px;line-height:1.5;color:var(--fraco);border-left:2px solid var(--borda);padding-left:10px;margin:0}
 .dlg-acoes{display:flex;justify-content:flex-end;gap:8px;margin-top:4px}
 
-.fraco{color:var(--fraco,#7d8b9a)}
+.fraco{color:var(--fraco)}
 tr.linha-parada td{opacity:.6}
 
 @media (max-width:720px){
   .tabela-jobs thead,.tabela-exec thead{display:none}
-  .tabela-jobs tr,.tabela-exec tr{display:block;border-bottom:1px solid var(--borda,#1f2b38);padding:8px 0}
+  .tabela-jobs tr,.tabela-exec tr{display:block;border-bottom:1px solid var(--borda);padding:8px 0}
   .tabela-jobs td,.tabela-exec td{display:block;border:0;padding:4px 0}
-  .tabela-jobs td::before,.tabela-exec td::before{content:attr(data-rotulo) " ";color:var(--fraco,#7d8b9a);font-size:11px;text-transform:uppercase}
+  .tabela-jobs td::before,.tabela-exec td::before{content:attr(data-rotulo) " ";color:var(--fraco);font-size:11px;text-transform:uppercase}
 }

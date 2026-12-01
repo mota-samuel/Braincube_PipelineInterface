@@ -1,7 +1,20 @@
 :root{
-  --bg:#0f1115; --card:#181b22; --card2:#1e222b; --borda:#2a2f3a; --texto:#e6e8ee;
-  --fraco:#8b93a3; --ok:#3fb950; --erro:#f85149; --exec:#d29922; --vazio:#58a6ff;
-  --neutro:#6e7681;
+  /* Tema claro, inspirado na interface do Braincube: superfícies brancas
+   * sobre fundo cinza-claro, amarelo para destaque/seleção e azul para
+   * dados, links e foco. Todas as cores da aplicação vêm daqui. */
+  color-scheme: light;
+  --bg:#eef1f4; --card:#ffffff; --painel:#ffffff; --card2:#f6f8fa; --superficie-2:#f6f8fa;
+  --campo:#ffffff; --borda:#d5dbe1; --texto:#1f2328; --fraco:#5d6874; --neutro:#8c959f;
+  --hover:rgba(31,35,40,.05);
+  --vazio:#2563c9;            /* acento azul: links, títulos de seção, foco, dados */
+  --destaque:#f5c22b;         /* amarelo: botão principal, item ativo */
+  --selecao:#fff1c2;          /* fundo de item selecionado */
+  --texto-sobre-destaque:#1f2328;
+  --ok:#1a7f37; --ok-fundo:#dafbe1;
+  --erro:#cf222e; --erro-fundo:#ffebe9; --erro-texto:#a40e26;
+  --exec:#9a6700; --aviso-fundo:#fff8e1; --aviso-texto:#6b4e00;
+  --info-fundo:#ddf4ff; --grupo2:#8250df; --grupo2-fundo:#fbf8ff;
+  --sombra:rgba(15,23,42,.18); --veu:rgba(15,23,42,.35);
 }
 
 *{box-sizing:border-box}
@@ -58,7 +71,7 @@ select{
 .kpi .rotulo{color:var(--fraco); font-size:10px; text-transform:uppercase; letter-spacing:.07em}
 .kpi .valor{font-size:26px; font-weight:600; line-height:1.25; font-variant-numeric:tabular-nums}
 .kpi .pct{font-size:11px; color:var(--fraco); font-variant-numeric:tabular-nums}
-.kpi .mini{height:4px; background:#0b0d11; border-radius:2px; overflow:hidden; margin-top:8px}
+.kpi .mini{height:4px; background:var(--borda); border-radius:2px; overflow:hidden; margin-top:8px}
 .kpi .mini > i{display:block; height:100%; width:0; transition:width .3s ease}
 .kpi.total{border-left:3px solid var(--neutro)}
 .kpi.total .mini > i{background:var(--neutro)}
@@ -126,13 +139,13 @@ th{
   color:var(--fraco); font-weight:500; font-size:11px; text-transform:uppercase;
   letter-spacing:.05em;
 }
-tbody tr:hover{background:rgba(255,255,255,.025)}
+tbody tr:hover{background:var(--superficie-2)}
 .tag{display:inline-block; padding:1px 8px; border-radius:10px; font-size:11px; font-weight:600}
-.tag.ok{background:rgba(63,185,80,.15); color:var(--ok)}
-.tag.falha,.tag.erro{background:rgba(248,81,73,.15); color:var(--erro)}
-.tag.executando{background:rgba(210,153,34,.15); color:var(--exec)}
-.tag.vazia{background:rgba(88,166,255,.15); color:var(--vazio)}
-.tag.nunca{background:rgba(110,118,129,.18); color:var(--fraco)}
+.tag.ok{background:var(--ok-fundo); color:var(--ok)}
+.tag.falha,.tag.erro{background:var(--erro-fundo); color:var(--erro)}
+.tag.executando{background:var(--aviso-fundo); color:var(--exec)}
+.tag.vazia{background:var(--info-fundo); color:var(--vazio)}
+.tag.nunca{background:var(--hover); color:var(--fraco)}
 
 /* ── eventos ── */
 #eventos{
@@ -157,12 +170,12 @@ body.login form{
 body.login h1{margin:0 0 6px; font-size:16px}
 body.login label{display:flex; flex-direction:column; gap:5px; font-size:12px; color:var(--fraco)}
 body.login input{
-  background:var(--bg); border:1px solid var(--borda); border-radius:6px;
+  background:var(--campo); border:1px solid var(--borda); border-radius:6px;
   padding:9px 10px; color:var(--texto); font:inherit;
 }
 body.login input:focus{outline:none; border-color:var(--vazio)}
 body.login button{
-  background:var(--vazio); color:#08111d; border:0; border-radius:6px;
+  background:var(--destaque); color:var(--texto-sobre-destaque); border:0; border-radius:6px;
   padding:10px; font:inherit; font-weight:600; cursor:pointer;
 }
 body.login button:disabled{opacity:.6; cursor:default}
@@ -182,14 +195,14 @@ body.login #aviso{color:var(--erro); font-size:12px; min-height:16px; margin:0}
   font-size:11px; color:var(--fraco); flex:1 1 160px;
 }
 .form-linha input,.form-linha select{
-  background:var(--bg); border:1px solid var(--borda); border-radius:6px;
+  background:var(--campo); border:1px solid var(--borda); border-radius:6px;
   padding:8px 10px; color:var(--texto); font:inherit; font-size:13px;
 }
 .form-linha input:focus,.form-linha select:focus{
   outline:none; border-color:var(--vazio);
 }
 .form-linha button.primario{
-  background:var(--vazio); color:#08111d; border:0; border-radius:6px;
+  background:var(--destaque); color:var(--texto-sobre-destaque); border:0; border-radius:6px;
   padding:9px 18px; font:inherit; font-weight:600; cursor:pointer;
 }
 .form-linha button.primario:disabled{opacity:.6; cursor:default}
@@ -211,7 +224,7 @@ td.acoes button:disabled{opacity:.5; cursor:default}
   background: var(--painel, var(--card)); color: var(--texto);
   width: min(420px, 92vw);
 }
-.dlg::backdrop { background: rgba(0, 0, 0, .55) }
+.dlg::backdrop { background: var(--veu) }
 .dlg form { padding: 20px; display: flex; flex-direction: column; gap: 14px }
 .dlg h2 { margin: 0; font-size: 15px }
 .dlg .campo { display: flex; flex-direction: column; gap: 5px }
@@ -220,12 +233,12 @@ td.acoes button:disabled{opacity:.5; cursor:default}
 }
 .dlg .campo select {
   font: inherit; font-size: 13px; padding: 8px 10px; border-radius: 6px;
-  border: 1px solid var(--borda); background: var(--bg); color: var(--texto);
+  border: 1px solid var(--borda); background: var(--campo); color: var(--texto);
 }
 .dlg .nota { margin: 0; font-size: 12px; color: var(--fraco); line-height: 1.45 }
 .dlg-acoes { display: flex; justify-content: flex-end; gap: 8px }
 .dlg-acoes .botao {
-  background: var(--vazio); border: 0; border-radius: 6px; color: #06121c;
+  background:var(--destaque); border: 0; border-radius: 6px; color: var(--texto-sobre-destaque);
   padding: 8px 14px; font: inherit; font-weight: 600; cursor: pointer;
 }
 .dlg-acoes .botao:disabled { opacity: .5; cursor: default }
