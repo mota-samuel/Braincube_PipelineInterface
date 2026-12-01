@@ -153,9 +153,11 @@
     }
 
     if (tipo === "selecao") {
+      // `rotulos` (opcional no esquema) troca o texto exibido, não o valor gravado.
+      const rotulos = campo.rotulos || {};
       const opcoes = (campo.opcoes || []).map((o) =>
         '<option value="' + esc(o) + '"' + (String(valor) === String(o) ? " selected" : "") +
-        ">" + esc(o) + "</option>").join("");
+        ">" + esc(rotulos[o] || o) + "</option>").join("");
       return '<div class="campo"><label for="' + id + '">' + esc(campo.rotulo) + "</label>" +
         '<select id="' + id + '" data-chave="' + esc(campo.chave) + '"' + bloqueado + ">" +
         opcoes + "</select></div>";
@@ -449,8 +451,7 @@
 
     add("basico", "status", v.enabled === false ? "inativa" : "ativa");
     add("basico", "origem", v.data_source || "—");
-    add("window", "janela", v["window.lookback_years"]
-      ? v["window.lookback_years"] + " ano(s)" : "—");
+    add("window", "janela", textoJanela(v));
     add("filter", "filtro", operadores.length ? operadores.join(", ") : "nenhum");
     add("output", "saída", v["output.file"] || "—");
     add("output", "colunas", String(colunas));
@@ -461,6 +462,16 @@
       '<button type="button" class="resumo-item' + (comErro.has(grupo) ? " com-erro" : "") +
       '" data-abrir-aba="' + esc(grupo) + '"><span class="r">' + esc(rotulo) +
       '</span><span class="v">' + esc(valor) + "</span></button>").join("");
+  }
+
+  /* "30 dias", "6 meses", "2 anos". Aceita o formato antigo (só anos). */
+  function textoJanela(v) {
+    const unidades = { days: ["dia", "dias"], months: ["mês", "meses"], years: ["ano", "anos"] };
+    const qtd = v["window.lookback"] != null && v["window.lookback"] !== ""
+      ? v["window.lookback"] : v["window.lookback_years"];
+    if (qtd == null || qtd === "") return "—";
+    const nomes = unidades[v["window.unit"]] || unidades.years;
+    return qtd + " " + (Number(qtd) === 1 ? nomes[0] : nomes[1]);
   }
 
   /* Descobre a qual grupo um erro pertence: pela chave exata, por prefixo
@@ -838,7 +849,7 @@
       '<span class="etapa"><b>' + (i + 1) + ".</b> " + esc(r.tipo) + "</span>");
     const meta = [
       estrutura.colunas_saida.length + " coluna(s) de saída",
-      "janela " + estrutura.janela_anos + " ano(s)",
+      "janela " + (estrutura.janela || (estrutura.janela_anos + " ano(s)")),
     ];
     if (estrutura.compose) meta.push("composta");
     else if (estrutura.data_source) meta.push("origem " + estrutura.data_source);
