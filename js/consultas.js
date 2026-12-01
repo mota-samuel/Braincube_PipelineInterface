@@ -107,7 +107,6 @@
   async function carregarLista() {
     try {
       state.lista = await req("GET", "/queries");
-      el("dir-consultas").textContent = "pasta: " + state.lista.dir_consultas;
       const caixa = el("aviso");
       caixa.hidden = !state.lista.aviso;
       caixa.textContent = state.lista.aviso || "";

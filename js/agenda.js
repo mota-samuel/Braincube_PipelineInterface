@@ -142,12 +142,7 @@
       const dados = await req("GET", "/jobs");
       state.jobs = dados.jobs || [];
       state.consultas = dados.consultas || { nomes: [], aviso: null };
-      state.arquivo = dados.arquivo || "";
       state.cooldown = dados.retry_cooldown_minutes;
-
-      el("agenda-arquivo").textContent = state.arquivo
-        ? "arquivo: " + state.arquivo
-        : "arquivo do schedule não informado";
 
       renderAviso();
       renderJobs();
