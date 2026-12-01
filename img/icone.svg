@@ -1,10 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
   <title>Braincube ETL</title>
-  <rect width="64" height="64" rx="14" fill="#121a24"/>
-  <path d="M17 20c14 0 14 24 30 24" fill="none" stroke="#2b7fae" stroke-width="5" stroke-linecap="round"/>
-  <path d="M17 20h30" fill="none" stroke="#2b7fae" stroke-width="5" stroke-linecap="round"/>
-  <rect x="8" y="11" width="18" height="18" rx="4" fill="#4cc2ff"/>
-  <circle cx="47" cy="20" r="8" fill="#e6edf3"/>
-  <rect x="38" y="35" width="18" height="18" rx="4" fill="#4cc2ff"/>
-  <path d="M42 41h10M42 47h10" stroke="#121a24" stroke-width="2.5" stroke-linecap="round"/>
+  <rect x="1" y="1" width="62" height="62" rx="14" fill="#ffffff" stroke="#d5dbe1" stroke-width="2"/>
+  <path d="M17 20h30M17 20c14 0 14 24 30 24" fill="none" stroke="#a8161d" stroke-width="5" stroke-linecap="round"/>
+  <rect x="8" y="11" width="18" height="18" rx="4" fill="#d7262e"/>
+  <circle cx="47" cy="20" r="8" fill="#f5c22b" stroke="#1f2328" stroke-width="2"/>
+  <rect x="38" y="35" width="18" height="18" rx="4" fill="#d7262e"/>
+  <path d="M42 41h10M42 47h10" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round"/>
 </svg>
