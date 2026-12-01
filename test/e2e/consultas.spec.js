@@ -147,3 +147,42 @@ test("duplicar cria rascunho com arquivo de saída próprio e abre a cópia", as
   expect(form.regras).toEqual(original.regras);
   await descartarRascunho(page, "perdas_teste");
 });
+
+test("definitions: passar do arquivo para a lista, buscar, marcar e remover", async ({ page }) => {
+  const nome = "oee_dia_mb15";  // lê as variáveis de um CSV em config/inputs
+  await descartarRascunho(page, nome);
+  page.on("dialog", (d) => d.accept());
+  const doArquivo = (await (await page.request.get(`/api/v1/queries/${nome}/definicoes`)).json()).variaveis;
+  expect(doArquivo.length).toBeGreaterThan(10);
+
+  await abrirConsulta(page, nome);
+  await page.click("#btn-avancado");
+  await page.click('[data-aba="definitions"]');
+  await expect(page.locator('[data-dv-raiz]')).toBeHidden();            // origem file: seletor escondido
+  await page.click("[data-importar-definicoes]");
+  await expect(page.locator("#c-definitions-source")).toHaveValue("list");
+  await expect(page.locator('[data-dv="cont-sel"]')).toHaveText(String(doArquivo.length));
+  await expect(page.locator(".dv-selecionadas li").first()).toContainText(doArquivo[0].nome);
+  expect(await esperarSalvar(page)).toMatch(/rascunho salvo/);
+
+  // busca e marcação
+  await expect(page.locator('[data-dv="disponiveis"] li').first()).not.toContainText("carregando");
+  await page.fill('[data-dv="busca"]', "teste pressao");
+  await expect(page.locator('[data-dv="disponiveis"] li')).toHaveCount(1);
+  await page.locator('[data-dv="disponiveis"] input[type=checkbox]').check();
+  await expect(page.locator('[data-dv="cont-sel"]')).toHaveText(String(doArquivo.length + 1));
+  expect(await esperarSalvar(page)).toMatch(/rascunho salvo/);
+
+  // remover a primeira
+  await page.locator('.dv-selecionadas [data-dv="remover"]').first().click();
+  expect(await esperarSalvar(page)).toMatch(/rascunho salvo/);
+
+  const form = await (await page.request.get(`/api/v1/queries/${nome}/form`)).json();
+  expect(form.valores["definitions.source"]).toBe("list");
+  const valores = form.valores["definitions.values"];
+  expect(valores).toContain("mb15/d999001");
+  expect(valores).not.toContain(doArquivo[0].codigo);
+  expect(valores.length).toBe(doArquivo.length);
+  await page.click("#btn-avancado-ok");
+  await descartarRascunho(page, nome);
+});

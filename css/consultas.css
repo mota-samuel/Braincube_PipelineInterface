@@ -304,6 +304,36 @@ textarea:focus-visible{
 .dlg-avancado .dica-salvar{flex:1;font-size:11px}
 .dlg-avancado .erros{max-height:110px;overflow:auto}
 
+/* Seletor de definitions (js/definicoes-visual.js) */
+.dv{display:flex;flex-direction:column;gap:8px}
+.dv-barra{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px}
+.dv-campo{display:flex;flex-direction:column;gap:4px;font-size:11px;color:var(--fraco)}
+.dv-campo input{width:110px !important}
+.dv-busca{flex:1 1 220px}
+.dv-busca input{width:100% !important}
+.dv-aviso{margin:0;font-size:12px;border-left:3px solid var(--destaque);background:var(--aviso-fundo);color:var(--aviso-texto);border-radius:6px;padding:7px 10px}
+.dv-paineis{display:grid;grid-template-columns:1fr 1fr;gap:10px;min-height:0}
+.dv-painel{border:1px solid var(--borda);border-radius:8px;display:flex;flex-direction:column;min-width:0;background:var(--campo)}
+.dv-painel header{display:flex;align-items:center;gap:8px;padding:7px 10px;border-bottom:1px solid var(--borda);font-size:12px}
+.dv-painel header .fv-mini{margin-left:auto}
+.dv-cont{color:var(--fraco);font-size:11px}
+.dv-lista{list-style:none;margin:0;padding:4px;overflow:auto;max-height:340px;font-size:12px}
+.dv-lista li{display:flex;align-items:center;gap:8px;padding:4px 6px;border-radius:5px}
+.dv-lista li:hover{background:var(--hover)}
+.dv-lista label{display:flex;align-items:center;gap:8px;width:100%;cursor:pointer;min-width:0}
+.dv-lista input[type=checkbox]{width:auto !important;flex:none}
+.dv-nome{flex:1;min-width:0;line-height:1.35;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+/* O pop-up põe em maiúscula os spans de .campo (rótulos); aqui são dados. */
+.dlg .campo .dv span{text-transform:none;letter-spacing:0;font-size:inherit}
+.dv-lista code{font-size:10px;color:var(--fraco);flex:none}
+.dv-selecionadas{list-style:decimal inside}
+.dv-selecionadas .fv-remover{width:22px;height:22px;font-size:12px;flex:none}
+.dv-outro{background:var(--erro-fundo)}
+.dv-alerta{font-size:10px;color:var(--erro-texto);flex:none}
+.dv-vazio{color:var(--fraco);font-style:italic}
+.dv-importar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:4px}
+@media (max-width:700px){.dv-paineis{grid-template-columns:1fr}}
+
 /* Pop-up de etapa: sem abas, campos + ajuda. Só a etapa ativa aparece. */
 .dlg-etapa{width:min(900px,96vw);height:min(640px,90vh)}
 .dlg-etapa .avancado-corpo{grid-template-columns:minmax(0,1fr) 240px}

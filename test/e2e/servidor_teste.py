@@ -66,6 +66,23 @@ def main() -> None:
     usuarios.criar("leitor", "senha-leitor-e2e", "usuario")
     agenda = RepositorioAgenda(config / "schedule.yaml")
 
+    editor = EditorFormulario(settings, config / "queries")
+
+    class BraincubeFalso:
+        """Catálogo previsível: as variáveis de config/inputs do dataset e
+        duas extras, no formato de variables_summary da API."""
+        def __init__(self, _settings):
+            pass
+
+        def variables_summary(self, data_source, numero):
+            from src.consultas_form import catalogo_variaveis
+            itens = [{"bcId": int(v["uuid"].split("/d")[1]), "standard": v["nome"]}
+                     for v in catalogo_variaveis(config / "inputs") if v["uuid"].startswith(data_source + "/")]
+            return itens + [{"bcId": 999001, "standard": "Variável de teste – Pressão"},
+                            {"bcId": 999002, "standard": "Variável de teste – Temperatura"}]
+
+    editor.catalogo._fabrica = BraincubeFalso
+
     rotas = Rotas(
         estado=lambda: {"agora": "01/12/2026 10:00:00",
                         "resumo": {"total": 0, "concluidas": 0, "falhas": 0, "percentual": 0},
@@ -79,7 +96,7 @@ def main() -> None:
         agenda=agenda,
         executor=ExecutorManual(settings, agenda),
         consultas=lambda: consultas_disponiveis(config / "queries"),
-        editor=EditorFormulario(settings, config / "queries"),
+        editor=editor,
     )
     ServidorApi(rotas, Autenticador(usuarios, b"e2e-segredo-" * 3, 12), usuarios,
                 frontend=FRONT, host="127.0.0.1", porta=opcoes.porta, cookie_secure=False).iniciar()
