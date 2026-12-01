@@ -121,3 +121,29 @@ test("excluir consulta em uso pede confirmação e remove com backup", async ({ 
   await expect(page.locator(`#lista-publicadas button[data-nome="${nome}"]`)).toHaveCount(0);
   expect(mensagens.join(" ")).toContain("em uso");
 });
+
+test("duplicar cria rascunho com arquivo de saída próprio e abre a cópia", async ({ page }) => {
+  const origem = "perdas_mb16";
+  await abrirConsulta(page, origem);
+  await expect(page.locator("#btn-duplicar")).toBeEnabled();
+  await page.click("#btn-duplicar");
+  await expect(page.locator("#duplicar-nome")).toHaveValue(`${origem}_copia`);
+
+  // nome repetido é recusado com mensagem, sem fechar o diálogo
+  await page.fill("#duplicar-nome", "oee_dia_mb15");
+  await page.locator("#form-duplicar button[type=submit]").click();
+  await expect(page.locator("#duplicar-erro")).toContainText("ja existe");
+
+  await page.fill("#duplicar-nome", "perdas_teste");
+  await page.locator("#form-duplicar button[type=submit]").click();
+  await expect(page.locator("#form-nome")).toHaveText("perdas_teste");
+  await expect(page.locator("#lista-rascunhos")).toContainText("perdas_teste");
+  await expect(page.locator('[data-abrir-aba="output"]').first()).toContainText("perdas_teste.csv");
+
+  const form = await (await page.request.get("/api/v1/queries/perdas_teste/form")).json();
+  const original = await (await page.request.get(`/api/v1/queries/${origem}/form`)).json();
+  expect(form.valores["output.file"]).toBe("perdas_teste.csv");
+  expect(form.filtro).toEqual(original.filtro);
+  expect(form.regras).toEqual(original.regras);
+  await descartarRascunho(page, "perdas_teste");
+});

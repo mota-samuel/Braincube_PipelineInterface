@@ -1098,6 +1098,7 @@
       el("btn-publicar").disabled = !dados.tem_rascunho;
       el("btn-descartar").disabled = !dados.tem_rascunho;
       el("btn-excluir").disabled = !dados.tem_publicado;
+      el("btn-duplicar").disabled = false;
       marcarPendente(false);
 
       const caixa = el("aviso");
@@ -1271,6 +1272,48 @@
     }
   }
 
+  // --- duplicar ----------------------------------------------------------
+
+  function abrirDuplicar() {
+    if (!state.nome) return;
+    el("duplicar-origem").textContent = state.nome;
+    const nomes = new Set([...(state.lista.publicadas || []), ...(state.lista.rascunhos || [])]
+      .map((item) => item.nome));
+    let sugestao = state.nome + "_copia";
+    for (let n = 2; nomes.has(sugestao); n++) sugestao = state.nome + "_copia" + n;
+    el("duplicar-nome").value = sugestao;
+    el("duplicar-erro").hidden = true;
+    el("dlg-duplicar").showModal();
+    el("duplicar-nome").select();
+  }
+
+  async function duplicar(evento) {
+    evento.preventDefault();
+    const origem = state.nome;
+    const novo = el("duplicar-nome").value.trim();
+    const caixa = el("duplicar-erro");
+    if (!novo) {
+      caixa.hidden = false;
+      caixa.textContent = "informe o nome da cópia";
+      return;
+    }
+    try {
+      // A cópia parte do rascunho salvo: grava antes o que ainda está pendente.
+      if (state.pendente) {
+        cancelarSalvamentoAgendado();
+        await salvar(false);
+      }
+      await req("POST", "/queries/" + encodeURIComponent(origem) + "/duplicar", { novo_nome: novo });
+      el("dlg-duplicar").close();
+      await carregarLista();
+      await abrir(novo);
+      el("form-estado").textContent = "cópia criada a partir de " + origem + " (rascunho)";
+    } catch (erro) {
+      caixa.hidden = false;
+      caixa.textContent = erro.message;
+    }
+  }
+
   async function excluir() {
     if (!state.nome) return;
     const nome = state.nome;
@@ -1314,6 +1357,7 @@
       el("form-estado").textContent = "—";
       el("btn-publicar").disabled = true;
       el("btn-excluir").disabled = true;
+      el("btn-duplicar").disabled = true;
       el("btn-descartar").disabled = true;
       el("estrutura").innerHTML = "";
       el("preview-tabela").innerHTML = "";
@@ -1578,6 +1622,9 @@
     el("btn-publicar").addEventListener("click", abrirPublicacao);
     el("btn-descartar").addEventListener("click", descartar);
     el("btn-excluir").addEventListener("click", excluir);
+    el("btn-duplicar").addEventListener("click", abrirDuplicar);
+    el("form-duplicar").addEventListener("submit", duplicar);
+    el("btn-duplicar-cancelar").addEventListener("click", () => el("dlg-duplicar").close());
     el("form-publicar").addEventListener("submit", publicar);
     el("btn-publicar-cancelar").addEventListener("click", () => el("dlg-publicar").close());
 
