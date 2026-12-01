@@ -27,7 +27,7 @@
   const BASE = (window.ETL_API || "").replace(/\/+$/, "");
   const API = "/api/v1";
   const DEBOUNCE_SALVAR = 900;
-  const SELETOR_AJUDA = "[data-chave],[data-regra-campo],[data-filtro]";
+  const SELETOR_AJUDA = "[data-chave],[data-regra-campo],[data-filtro],[data-fv-raiz]";
 
   /* Usado só se o back-end ainda não declarar `avancado` nos grupos. */
   const GRUPOS_AVANCADOS_PADRAO = new Set([
@@ -41,6 +41,10 @@
     valores: {},
     filtro: {},
     filtroPublicado: {},
+    // Editor visual do filtro (js/filtro-visual.js)
+    variaveis: [],
+    filtroModo: "visual",
+    filtroArvore: null,
     regras: [],
     publicado: false,
     alteracoes: [],
@@ -183,12 +187,13 @@
     if (tipo === "json") {
       const texto = valor == null || Object.keys(valor).length === 0
         ? "" : JSON.stringify(valor, null, 2);
-      return '<div class="campo"><label for="' + id + '">' + esc(campo.rotulo) + "</label>" +
+      // A textarea guarda o JSON que é salvo; o editor visual (montado depois,
+      // em montarFiltroVisual) a preenche e a esconde no modo visual.
+      return '<div class="campo campo-filtro"><label for="' + id + '">' + esc(campo.rotulo) + "</label>" +
+        '<div class="fv" data-fv-raiz="1"></div>' +
         '<textarea id="' + id + '" class="editor-json" data-filtro="1" spellcheck="false" ' +
         'placeholder=\'{"BETWEEN": ["dataset", "{window.start}", "{window.end}"]}\'>' +
-        esc(texto) + "</textarea>" +
-        '<span class="dica">objeto JSON: chave é o operador, valor é a lista de argumentos. ' +
-        "BETWEEN exige exatamente 3. Vazio remove o filtro do arquivo.</span></div>";
+        esc(texto) + "</textarea></div>";
     }
 
     if (tipo === "objetos") {
@@ -366,11 +371,31 @@
     });
 
     renderRegras();
+    montarFiltroVisual();
     aplicarDependencias();
     renderAbasAvancadas();
     renderResumoAvancado();
     renderFaixa();
     renderEtapas();
+  }
+
+  function montarFiltroVisual() {
+    const raiz = qs("[data-fv-raiz]");
+    const area = qs("[data-filtro]");
+    if (!raiz || !area || !window.FiltroVisual) return;
+    window.FiltroVisual.montar(raiz, area, {
+      variaveis: state.variaveis,
+      modo: state.filtroModo,
+      arvore: state.filtroArvore,
+      aoAlterar: () => {
+        marcarPendente(true);
+        agendarSalvar();
+      },
+      aoMudarModo: (modo, arvore) => {
+        state.filtroModo = modo;
+        state.filtroArvore = arvore;
+      },
+    });
   }
 
   // --- configurações avançadas (pop-up) ----------------------------------
@@ -448,12 +473,15 @@
     const colunas = Array.isArray(v["output.columns"])
       ? v["output.columns"].filter(Boolean).length
       : String(v["output.columns"] || "").split("\n").filter((x) => x.trim()).length;
+    const condicoes = window.FiltroVisual ? window.FiltroVisual.contar(state.filtro) : null;
     const operadores = Object.keys(state.filtro || {});
 
     add("basico", "status", v.enabled === false ? "inativa" : "ativa");
     add("basico", "origem", v.data_source || "—");
     add("window", "janela", textoJanela(v));
-    add("filter", "filtro", operadores.length ? operadores.join(", ") : "nenhum");
+    add("filter", "filtro", !operadores.length ? "nenhum"
+      : condicoes != null ? condicoes + (condicoes === 1 ? " condição" : " condições")
+      : operadores.join(", "));
     add("output", "saída", v["output.file"] || "—");
     add("output", "colunas", String(colunas));
 
@@ -688,6 +716,8 @@
           erroFiltro = "JSON do filtro inválido: " + erro.message;
         }
       }
+      // Editor visual com condição incompleta: não salva um filtro pela metade.
+      if (!erroFiltro && area.dataset.erroVisual) erroFiltro = area.dataset.erroVisual;
     }
 
     const regras = [];
@@ -937,6 +967,8 @@
       state.filtro = dados.filtro || {};
       state.filtroPublicado = dados.filtro_publicado || {};
       state.regras = dados.regras || [];
+      state.variaveis = dados.variaveis || [];
+      state.filtroArvore = null;
       state.erroFiltro = null;
       state.publicado = Boolean(dados.tem_publicado) && !dados.tem_rascunho;
 

@@ -137,6 +137,54 @@ textarea:focus-visible{
 }
 .editor-json.invalido{border-color:var(--erro,#ff6b6b);background:rgba(255,107,107,.06)}
 
+/* Editor visual do filtro (js/filtro-visual.js) */
+.fv{display:flex;flex-direction:column;gap:10px}
+.fv-modos{display:inline-flex;align-self:flex-start;border:1px solid var(--borda,#1f2b38);border-radius:7px;padding:2px;gap:2px}
+.fv-modos button{font:inherit;font-size:11px;background:transparent;border:0;border-radius:5px;color:var(--fraco,#7d8b9a);padding:4px 10px;cursor:pointer}
+.fv-modos button[aria-selected="true"]{background:rgba(76,194,255,.14);color:var(--vazio,#4cc2ff)}
+.fv-aviso{margin:0;font-size:12px;border-left:3px solid #ffc44c;background:rgba(255,196,76,.08);color:#ffd98a;border-radius:6px;padding:7px 10px}
+.fv-visual{display:flex;flex-direction:column;gap:10px}
+.fv-grupo{display:flex;flex-direction:column;gap:8px;border:1px solid var(--borda,#1f2b38);border-left:3px solid var(--vazio,#4cc2ff);border-radius:8px;padding:10px;background:rgba(255,255,255,.015)}
+.fv-grupo .fv-grupo{border-left-color:#b48cff;background:rgba(180,140,255,.03)}
+.fv-grupo-topo{display:flex;align-items:center;gap:8px}
+.fv-grupo-topo select{width:auto !important;flex:0 1 auto}
+.fv-itens{display:flex;flex-direction:column;gap:8px}
+.fv-vazio{margin:0;font-size:12px;color:#ffd98a}
+/* Condição em cartão: variável na 1ª linha (nomes longos cabem), operador e
+ * valores na 2ª, botão de remover à direita. */
+.fv-cond{display:grid;grid-template-columns:minmax(140px,180px) minmax(0,1fr) auto;grid-template-areas:"var var rem" "op val rem" "erro erro erro";gap:6px 8px;align-items:center;padding:8px;border:1px solid var(--borda,#1f2b38);border-radius:7px;background:rgba(255,255,255,.02)}
+.fv-cond input,.fv-cond select{min-width:0}
+.fv-cond > .fv-var{grid-area:var}
+.fv-cond > .fv-op{grid-area:op}
+.fv-cond > .fv-valores{grid-area:val}
+.fv-cond > .fv-remover{grid-area:rem;align-self:start}
+.fv-cond > .fv-erro{grid-area:erro}
+.fv-valores{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}
+.fv-valores .fv-valor{flex:1 1 110px;width:auto !important;min-width:0}
+.fv-valores .fv-lista{flex-basis:100%}
+.fv-e{font-size:11px;color:var(--fraco,#7d8b9a);text-transform:none}
+.fv-erro{margin:0;font-size:11px;color:var(--erro,#ff6b6b)}
+.fv-cond.com-erro > input,.fv-cond.com-erro .fv-valor{border-color:rgba(255,107,107,.55) !important}
+.fv-grupo.com-erro{border-color:rgba(255,107,107,.55)}
+.fv-remover{font:inherit;font-size:14px;line-height:1;width:28px;height:30px;background:transparent;border:1px solid var(--borda,#1f2b38);border-radius:6px;color:var(--fraco,#7d8b9a);cursor:pointer}
+.fv-remover:hover{color:var(--erro,#ff6b6b);border-color:var(--erro,#ff6b6b)}
+.fv-acoes{display:flex;flex-wrap:wrap;gap:6px}
+.fv-mini{font:inherit;font-size:11px;background:transparent;border:1px dashed var(--borda,#1f2b38);border-radius:6px;color:var(--fraco,#7d8b9a);padding:4px 9px;cursor:pointer;white-space:nowrap}
+.fv-mini:hover{color:var(--vazio,#4cc2ff);border-color:var(--vazio,#4cc2ff);border-style:solid}
+.fv-resumo{font-size:12px;line-height:1.6;color:var(--texto,#e6edf3);background:rgba(76,194,255,.06);border-radius:6px;padding:8px 10px}
+.fv-resumo span{color:var(--fraco,#7d8b9a)}
+.fv-resumo b{font-weight:600;color:var(--vazio,#4cc2ff)}
+.fv-resumo i{font-style:normal;font-weight:700;text-transform:uppercase;font-size:10px;letter-spacing:.06em;color:#ffc44c}
+/* O pop-up põe em maiúscula todo span de .campo (rótulos); aqui não. */
+.dlg .campo .fv span{text-transform:none;letter-spacing:0;font-size:inherit}
+.dlg .campo .fv .fv-e{font-size:11px}
+.fv-json summary{font-size:11px;color:var(--fraco,#7d8b9a);cursor:pointer}
+.fv-json pre{margin:6px 0 0;font-size:11px;font-family:ui-monospace,Consolas,monospace;background:rgba(255,255,255,.03);border:1px solid var(--borda,#1f2b38);border-radius:6px;padding:8px;overflow:auto;max-height:200px}
+@media (max-width:700px){
+  #avancado-estado{order:3;flex-basis:100%;padding-top:0}
+  .fv-cond{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"var rem" "op op" "val val" "erro erro"}
+}
+
 /* Regras (etapas de tratamento) */
 .regras{display:flex;flex-direction:column;gap:10px}
 .regra{border:1px solid var(--borda,#1f2b38);border-radius:8px;padding:10px;display:flex;flex-direction:column;gap:8px;background:rgba(255,255,255,.02);scroll-margin-top:12px}
@@ -223,7 +271,7 @@ textarea:focus-visible{
 /* Pop-up de configurações avançadas */
 .dlg-avancado{width:min(1080px,96vw);height:min(760px,90vh);max-height:90vh}
 .avancado-caixa{display:flex;flex-direction:column;gap:12px;height:100%;padding:18px 20px;box-sizing:border-box}
-.avancado-topo{display:flex;align-items:flex-start;gap:12px;flex:none}
+.avancado-topo{display:flex;align-items:flex-start;gap:4px 12px;flex:none;flex-wrap:wrap}
 .avancado-topo > div{flex:1;min-width:0}
 .avancado-topo h2{margin:0 0 2px;font-size:15px}
 .avancado-topo .fraco{margin:0;font-size:11px;font-family:ui-monospace,Consolas,monospace;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
