@@ -4,6 +4,7 @@ const esc = (valor) => String(valor === null || valor === undefined ? "" : valor
 const dataBr = (iso) => (iso ? iso.slice(0, 10).split("-").reverse().join("/") : "-");
 
 let eu = null;
+let papelPendente = null;
 
 function aviso(mensagem, tipo) {
   const alvo = document.getElementById("aviso");
@@ -24,7 +25,11 @@ function pintar(usuarios) {
     const rotulo = proprio ? u.usuario + " (voce)" : u.usuario;
     const acoes = [
       '<button type="button" data-acao="senha" data-usuario="' + esc(u.usuario) + '">senha</button>',
-      '<button type="button" data-acao="papel" data-usuario="' + esc(u.usuario) + '">papel</button>',
+
+      // data-papel alimenta o select do diálogo com o valor atual.
+      '<button type="button" data-acao="papel" data-usuario="' + esc(u.usuario) +
+        '" data-papel="' + esc(u.papel) + '">papel</button>',
+
       proprio
         ? ""
         : '<button type="button" data-acao="situacao" data-usuario="' + esc(u.usuario) +
@@ -55,6 +60,69 @@ async function carregar() {
     if (erro.status !== 401) aviso("Falha ao listar: " + erro.message);
   }
 }
+
+/* --- diálogo de papel ---------------------------------------------------- */
+
+function abrirPapel(usuario, papelAtual) {
+  papelPendente = usuario;
+
+  document.getElementById("papel-alvo").textContent = "Usuário: " + usuario;
+  document.getElementById("papel-escolha").value =
+    papelAtual === "admin" ? "admin" : "usuario";
+
+  const erro = document.getElementById("papel-erro");
+  erro.hidden = true;
+  erro.textContent = "";
+
+  // Rebaixar a própria conta tira o acesso a esta tela na próxima ação.
+  const proprio = eu && usuario === eu.usuario;
+  document.getElementById("papel-nota").textContent = proprio
+    ? "Atenção: é a sua própria conta. Se virar usuario, você perde acesso a esta tela."
+    : "";
+
+  document.getElementById("dlg-papel").showModal();
+}
+
+document.getElementById("form-papel").addEventListener("submit", async (evento) => {
+  evento.preventDefault();
+
+  const alvo = papelPendente;
+  if (!alvo) return;
+
+  const papel = document.getElementById("papel-escolha").value;
+  const erro = document.getElementById("papel-erro");
+  const salvar = evento.target.querySelector('button[type="submit"]');
+
+  erro.hidden = true;
+  salvar.disabled = true;
+
+  try {
+    await api.usuarios.alterar(alvo, { papel });
+    document.getElementById("dlg-papel").close();
+    papelPendente = null;
+
+    // Rebaixar a si mesmo invalida o acesso: a próxima listagem daria 403.
+    if (eu && alvo === eu.usuario && papel !== "admin") {
+      location.href = "index.html";
+      return;
+    }
+
+    aviso("Papel de " + alvo + " atualizado.", "ok");
+    await carregar();
+  } catch (erroApi) {
+    erro.hidden = false;
+    erro.textContent = erroApi.message;
+  } finally {
+    salvar.disabled = false;
+  }
+});
+
+document.getElementById("papel-cancelar").addEventListener("click", () => {
+  papelPendente = null;
+  document.getElementById("dlg-papel").close();
+});
+
+/* --- ações da tabela ----------------------------------------------------- */
 
 document.getElementById("sair").addEventListener("click", async () => {
   try { await api.sair(); } catch (_) { /* sessão já expirada */ }
@@ -89,6 +157,13 @@ document.getElementById("lista").addEventListener("click", async (evento) => {
 
   const usuario = botao.dataset.usuario;
   const acao = botao.dataset.acao;
+
+  // Papel usa diálogo próprio; não segue o fluxo de recarregar a lista.
+  if (acao === "papel") {
+    abrirPapel(usuario, botao.dataset.papel || "usuario");
+    return;
+  }
+
   botao.disabled = true;
 
   try {
@@ -97,11 +172,6 @@ document.getElementById("lista").addEventListener("click", async (evento) => {
       if (!nova) return;
       await api.usuarios.senha(usuario, nova);
       aviso("Senha de " + usuario + " alterada. As sessoes dele foram encerradas.", "ok");
-    } else if (acao === "papel") {
-      const novo = prompt("Novo papel para " + usuario + " (admin ou usuario):");
-      if (!novo) return;
-      await api.usuarios.alterar(usuario, { papel: novo.trim().toLowerCase() });
-      aviso("Papel de " + usuario + " atualizado.", "ok");
     } else if (acao === "situacao") {
       const ativo = botao.dataset.ativo !== "1";
       await api.usuarios.alterar(usuario, { ativo });

@@ -73,6 +73,29 @@
 
 </main>
 
+<dialog id="dlg-papel" class="dlg">
+  <form id="form-papel" method="dialog" novalidate>
+    <h2>Alterar papel</h2>
+    <p class="meta" id="papel-alvo"></p>
+
+    <label class="campo">
+      <span>Papel</span>
+      <select id="papel-escolha">
+        <option value="usuario">usuario</option>
+        <option value="admin">admin</option>
+      </select>
+    </label>
+
+    <p class="nota" id="papel-nota"></p>
+    <p id="papel-erro" class="erro" hidden></p>
+
+    <div class="dlg-acoes">
+      <button type="button" id="papel-cancelar" class="botao-secundario">Cancelar</button>
+      <button type="submit" class="botao">Salvar</button>
+    </div>
+  </form>
+</dialog>
+
 <script src="config.js"></script>
 <script src="js/api.js"></script>
 <script src="js/menu.js"></script>
