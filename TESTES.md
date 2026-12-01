@@ -19,8 +19,9 @@ Sobem a API **real** do back servindo este front e percorrem as telas como
 uma pessoa: login, menu por perfil, Consultas (configurações avançadas,
 filtro visual, etapas, publicar, descartar, excluir), Agenda, Usuários,
 Painel (com dados de exemplo de `test/e2e/dados_painel.js`: gráficos,
-tooltip, troca de dia, filtros), menu lateral recolhível e a versão de
-celular.
+tooltip, troca de dia, filtros), menu lateral recolhível, a tela de Configuração (papel desenvolvedor: senha
+para salvar, segredos que nunca voltam, conta protegida em Usuários) e a
+versão de celular.
 
 Na primeira vez:
 

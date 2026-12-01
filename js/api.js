@@ -86,5 +86,18 @@ window.api = {
       chamar("/usuarios/" + encodeURIComponent(nome), { method: "DELETE" }),
   },
 
+  configuracao: {
+    ler: () => chamar("/configuracao"),
+    salvar: (dados) => chamar("/configuracao", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(dados),
+    }),
+    testar: (dados) => chamar("/configuracao/testar", json(dados)),
+  },
+
+  // Desenvolvedor tem tudo de admin (e mais a tela de Configuração).
+  ehAdmin: (papel) => papel === "admin" || papel === "desenvolvedor",
+
   ErroApi,
 };

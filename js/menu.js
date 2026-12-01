@@ -17,6 +17,8 @@
     usuarios: svg('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5a6.5 6.5 0 0 1 3.5 5.5"/>'),
     sair: svg('<path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 16l4-4-4-4M14 12H4"/>'),
     recolher: svg('<path d="M15 6l-6 6 6 6"/>'),
+    configuracao: svg('<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/>' +
+      '<circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>'),
   };
 
   const ITENS = [
@@ -24,6 +26,7 @@
     { href: "agenda.html", titulo: "Agenda", icone: ICONES.agenda, soAdmin: true },
     { href: "consultas.html", titulo: "Consultas", icone: ICONES.consultas, soAdmin: true },
     { href: "usuarios.html", titulo: "Usuários", icone: ICONES.usuarios, soAdmin: true },
+    { href: "configuracao.html", titulo: "Configuração", icone: ICONES.configuracao, soDev: true },
   ];
 
   // Menu recolhido (só a faixa de ícones): preferência guardada no navegador.
@@ -57,6 +60,8 @@
         '<a href="' + item.href + '"' +
         (ativo ? ' aria-current="page"' : "") +
         (item.soAdmin ? ' data-so-admin="1"' : "") +
+        // Só para desenvolvedor: escondido até a sessão confirmar o papel.
+        (item.soDev ? ' data-so-dev="1" hidden' : "") +
         ' title="' + esc(item.titulo) + '">' +
         '<span class="icone">' + item.icone + "</span>" +
         '<span class="rotulo">' + esc(item.titulo) + "</span>" +
@@ -125,9 +130,14 @@
       rotulo.textContent = sessao.usuario + " (" + sessao.papel + ")";
       rotulo.title = sessao.usuario;
 
-      if (sessao.papel !== "admin") {
+      if (!api.ehAdmin(sessao.papel)) {
         menu.querySelectorAll("[data-so-admin]").forEach((el) => {
           el.hidden = true;
+        });
+      }
+      if (sessao.papel === "desenvolvedor") {
+        menu.querySelectorAll("[data-so-dev]").forEach((el) => {
+          el.hidden = false;
         });
       }
     } catch (_) {

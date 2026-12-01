@@ -1,0 +1,75 @@
+/* Tela de Configuração (papel desenvolvedor). */
+.cfg { display: flex; flex-direction: column; gap: 16px; padding-bottom: 48px }
+.cfg h2 {
+  margin: 0; font-size: 14px; font-weight: 600; color: var(--texto);
+  text-transform: none; letter-spacing: 0; display: block;
+}
+.cfg-topo { border: 0; padding: 0; margin: 0; display: block }
+.cfg-topo h1 { font-size: 22px; font-weight: 700; margin: 0 }
+.cfg-topo p { margin: 2px 0 0; font-size: 12px }
+
+.cfg-aviso {
+  border-left: 3px solid var(--destaque); background: var(--aviso-fundo); color: var(--aviso-texto);
+  border-radius: 8px; padding: 10px 12px; font-size: 13px; margin-bottom: 12px;
+}
+.cfg-aviso.erro { border-left-color: var(--erro); background: var(--erro-fundo); color: var(--erro-texto) }
+.cfg-aviso code { font-size: 12px }
+
+.cfg-secoes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(460px, 100%), 1fr)); gap: 16px; margin-bottom: 16px }
+.cfg-cartao {
+  background: var(--card); border: 1px solid var(--borda); border-radius: 12px;
+  padding: 16px 18px; display: flex; flex-direction: column; gap: 14px; min-width: 0;
+}
+.cfg-cartao-topo { border: 0; padding: 0; margin: 0; display: flex; justify-content: space-between; gap: 12px }
+.cfg-cartao-topo p { margin: 2px 0 0; font-size: 12px }
+
+.cfg-campos { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px 14px }
+.cfg-campo { display: flex; flex-direction: column; gap: 5px; font-size: 12px; color: var(--fraco); font-weight: 600 }
+.cfg-campo input, .cfg-segredo input, .cfg-mb, .dlg .campo input {
+  font: inherit; font-weight: 400; font-size: 13px; padding: 8px 10px; border-radius: 6px;
+  border: 1px solid var(--borda); background: var(--campo); color: var(--texto); min-width: 0;
+}
+.cfg-campo input:focus, .cfg-segredo input:focus, .cfg-mb:focus, .dlg .campo input:focus {
+  outline: none; border-color: var(--vazio); box-shadow: 0 0 0 3px rgba(37,99,201,.15);
+}
+
+.cfg-segredos { display: flex; flex-direction: column; gap: 8px; border-top: 1px solid var(--borda); padding-top: 12px }
+.cfg-segredo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px }
+.cfg-segredo-info { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 13px }
+.cfg-segredo-info .fraco { font-size: 12px }
+.cfg-segredo-edicao { display: flex; gap: 6px; align-items: center; flex-wrap: wrap }
+.cfg-segredo-edicao input { width: 240px }
+.cfg-segredo.removendo .cfg-segredo-info { text-decoration: line-through; opacity: .6 }
+.selo { font-size: 11.5px; font-weight: 600; padding: 2px 9px; border-radius: 99px; background: var(--hover); color: var(--fraco) }
+.selo.ok { background: var(--ok-fundo); color: var(--ok) }
+.selo.erro { background: var(--erro-fundo); color: var(--erro-texto) }
+
+.cfg-cartao-rodape {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px; border-top: 1px solid var(--borda);
+  padding-top: 12px; margin-top: auto;
+}
+.cfg-cartao-rodape .botao { margin-left: auto }
+.cfg-mb { width: 170px }
+.cfg-resultado { font-size: 12px; color: var(--fraco); flex: 1 1 200px; min-width: 0 }
+.cfg-resultado.ok { color: var(--ok) }
+.cfg-resultado.erro { color: var(--erro-texto) }
+
+.cfg .botao, .cfg .botao-secundario {
+  font: inherit; font-size: 12px; border-radius: 6px; padding: 7px 12px; cursor: pointer;
+}
+.cfg .botao { background: var(--destaque); color: var(--texto-sobre-destaque); border: 0; font-weight: 600 }
+.cfg .botao-secundario { background: var(--card); color: var(--texto); border: 1px solid var(--borda) }
+.cfg .botao-secundario:hover { border-color: var(--neutro) }
+.cfg .botao-secundario.perigo:hover { color: var(--erro); border-color: var(--erro) }
+.cfg button:disabled { opacity: .55; cursor: default }
+
+.cfg-auditoria { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; font-size: 13px }
+.cfg-auditoria li { display: flex; flex-wrap: wrap; gap: 4px 12px; padding: 8px 0; border-bottom: 1px solid var(--borda) }
+.cfg-auditoria li:last-child { border-bottom: 0 }
+.cfg-quando { color: var(--fraco); font-variant-numeric: tabular-nums; min-width: 110px }
+.cfg-erro { color: var(--erro-texto); font-size: 12px; margin: 0 }
+
+@media (max-width: 600px) {
+  .cfg-segredo-edicao input { width: 100% }
+  .cfg-cartao-rodape .botao { margin-left: 0 }
+}

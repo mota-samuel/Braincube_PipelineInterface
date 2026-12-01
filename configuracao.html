@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Configuração · Braincube ETL</title>
+  <link rel="icon" type="image/svg+xml" href="img/icone.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="img/icone-32.png">
+  <link rel="apple-touch-icon" href="img/icone-180.png">
+  <link rel="stylesheet" href="css/estilo.css">
+  <link rel="stylesheet" href="css/menu.css">
+  <link rel="stylesheet" href="css/pagina.css">
+  <link rel="stylesheet" href="css/configuracao.css">
+</head>
+<body>
+
+<main class="conteudo cfg">
+  <header class="cfg-topo">
+    <div>
+      <h1>Configuração</h1>
+      <p class="fraco">parâmetros desta instância: Braincube, e-mail, Teams e ambiente</p>
+    </div>
+  </header>
+
+  <div id="restrito" class="cfg-aviso" hidden>
+    Esta tela é restrita ao papel <b>desenvolvedor</b>. Desenvolvedores são criados no servidor com
+    <code>python -m src.usuarios --usuario NOME --papel desenvolvedor</code>.
+  </div>
+
+  <div id="conteudo" hidden>
+    <div id="aviso-chave" class="cfg-aviso" hidden></div>
+    <div id="aviso-geral" class="cfg-aviso erro" role="alert" hidden></div>
+
+    <div id="secoes" class="cfg-secoes"></div>
+
+    <section class="cfg-cartao">
+      <header class="cfg-cartao-topo">
+        <div>
+          <h2>Histórico de alterações</h2>
+          <p class="fraco">quem mudou o quê (os valores dos segredos nunca são registrados)</p>
+        </div>
+      </header>
+      <ol id="auditoria" class="cfg-auditoria"></ol>
+    </section>
+  </div>
+</main>
+
+<dialog id="dlg-confirmar" class="dlg">
+  <form id="form-confirmar" method="dialog" novalidate>
+    <h2>Confirmar alteração</h2>
+    <p id="confirmar-resumo" class="nota"></p>
+    <label class="campo">
+      <span>Sua senha</span>
+      <input id="confirmar-senha" type="password" autocomplete="current-password" required>
+    </label>
+    <p id="confirmar-erro" class="cfg-erro" hidden></p>
+    <div class="dlg-acoes">
+      <button type="button" id="confirmar-cancelar" class="botao-secundario">Cancelar</button>
+      <button type="submit" class="botao">Salvar</button>
+    </div>
+  </form>
+</dialog>
+
+<script src="config.js"></script>
+<script src="js/api.js"></script>
+<script src="js/menu.js"></script>
+<script src="js/configuracao.js"></script>
+
+</body>
+</html>
