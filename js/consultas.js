@@ -32,7 +32,7 @@
   const BASE = (window.ETL_API || "").replace(/\/+$/, "");
   const API = "/api/v1";
   const DEBOUNCE_SALVAR = 900;
-  const SELETOR_AJUDA = "[data-chave],[data-regra-campo],[data-filtro],[data-fv-raiz]";
+  const SELETOR_AJUDA = "[data-chave],[data-regra-campo],[data-filtro],[data-fv-raiz],[data-dv-raiz]";
 
   /* Usado só se o back-end ainda não declarar `avancado` nos grupos. */
   const GRUPOS_AVANCADOS_PADRAO = new Set([
@@ -172,6 +172,16 @@
       return '<div class="campo"><label for="' + id + '">' + esc(campo.rotulo) + "</label>" +
         '<select id="' + id + '" data-chave="' + esc(campo.chave) + '"' + bloqueado + ">" +
         opcoes + "</select></div>";
+    }
+
+    if (tipo === "lista" && campo.chave === "definitions.values") {
+      // Seletor de variáveis (js/definicoes-visual.js), montado depois em
+      // montarDefinicoes; a textarea escondida guarda os códigos salvos.
+      const texto = Array.isArray(valor) ? valor.join("\n") : (valor == null ? "" : String(valor));
+      return '<div class="campo"><label>' + esc(campo.rotulo) + "</label>" +
+        '<div class="dv" data-dv-raiz="1" data-chave-ajuda="definitions.values"></div>' +
+        '<textarea id="' + id + '" data-chave="' + esc(campo.chave) + '" data-tipo="lista" hidden>' +
+        esc(texto) + "</textarea></div>";
     }
 
     if (tipo === "lista") {
@@ -386,11 +396,64 @@
 
     renderRegras();
     montarFiltroVisual();
+    montarDefinicoes();
     aplicarDependencias();
     renderAbasAvancadas();
     renderResumoAvancado();
     renderFaixa();
     renderEtapas();
+  }
+
+  /* Variáveis já conhecidas (catálogo local do back) dão nome às selecionadas
+   * antes mesmo de a lista do Braincube chegar. */
+  function montarDefinicoes() {
+    const raiz = qs("[data-dv-raiz]");
+    const area = qs('textarea[data-chave="definitions.values"]');
+    if (!raiz || !area || !window.DefinicoesVisual) return;
+    const nomes = {};
+    (state.variaveis || []).forEach((v) => { nomes[v.uuid] = v.nome; });
+    state.defVisual = window.DefinicoesVisual.montar(raiz, area, {
+      mbPadrao: String((state.valores && state.valores.data_source) || "mb15"),
+      nomesIniciais: nomes,
+      buscarMbs: () => req("GET", "/queries/-/memory-bases").then((r) => r.mbs || []),
+      buscarVariaveis: (mb, atualizar) => req("GET", "/queries/-/variaveis?mb=" +
+        encodeURIComponent(mb) + (atualizar ? "&atualizar=1" : "")),
+      aoAlterar: () => {
+        marcarPendente(true);
+        agendarSalvar();
+      },
+    });
+
+    // Consulta que lê as variáveis de um CSV: oferece passar para a lista.
+    const caminho = qs('[data-chave="definitions.path"]');
+    const bloco = caminho && caminho.closest(".campo");
+    if (bloco && !bloco.querySelector("[data-importar-definicoes]")) {
+      bloco.insertAdjacentHTML("beforeend",
+        '<div class="dv-importar"><button type="button" class="fv-mini" data-importar-definicoes="1">' +
+        "Editar pela lista</button><span class=\"dica\">Carrega as variáveis deste arquivo no seletor " +
+        "e passa a consulta para origem <b>list</b>. O arquivo deixa de ser usado.</span></div>");
+    }
+  }
+
+  async function importarDefinicoesDoArquivo() {
+    if (!state.nome) return;
+    try {
+      if (state.pendente) {
+        cancelarSalvamentoAgendado();
+        await salvar(false);
+      }
+      const atuais = await req("GET", "/queries/" + encodeURIComponent(state.nome) + "/definicoes");
+      const area = qs('textarea[data-chave="definitions.values"]');
+      const origem = qs('[data-chave="definitions.source"]');
+      area.value = atuais.variaveis.map((v) => v.codigo).join("\n");
+      const nomes = {};
+      atuais.variaveis.forEach((v) => { if (v.nome) nomes[v.codigo] = v.nome; });
+      origem.value = "list";
+      origem.dispatchEvent(new Event("change", { bubbles: true }));  // dependências + salvar
+      if (state.defVisual) state.defVisual.recarregar(nomes);
+    } catch (erro) {
+      mostrarErroGeral("Não foi possível ler as variáveis do arquivo: " + erro.message);
+    }
   }
 
   function montarFiltroVisual() {
@@ -1411,7 +1474,7 @@
       mostrarAjuda(alvo.dataset.regraCampo, seletor ? seletor.value : null);
       return;
     }
-    mostrarAjuda(alvo.dataset.chave || "filter", null);
+    mostrarAjuda(alvo.dataset.chave || alvo.dataset.chaveAjuda || "filter", null);
   }
 
   // --- eventos -----------------------------------------------------------
@@ -1454,6 +1517,10 @@
     area.addEventListener("focusin", mostrarAjudaDoAlvo);
 
     area.addEventListener("click", (evento) => {
+      if (evento.target.closest("[data-importar-definicoes]")) {
+        importarDefinicoesDoArquivo();
+        return;
+      }
       if (evento.target.closest("#btn-add-regra")) {
         const primeiro = Object.keys((state.esquema && state.esquema.regras) || {})[0];
         adicionarRegra(primeiro);
