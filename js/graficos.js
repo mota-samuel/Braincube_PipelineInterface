@@ -174,26 +174,73 @@
         '<text class="graf-rotulo" x="' + (esq - 10) + '" y="' + r1(yc + 4) + '" text-anchor="end"><title>' + esc(job) + "</title>" + esc(rotulo) + "</text>";
     });
 
-    registros
-      .slice()
-      .sort((a, b) => (b.status === "ok") - (a.status === "ok"))  // OK primeiro: falhas desenhadas por cima
-      .forEach((r) => {
-        const i = jobs.indexOf(r.job || "-");
-        const yc = topo + i * alturaFaixa + alturaFaixa / 2;
-        const xc = x(r.hora);
-        const falhou = r.status !== "ok";
-        const linhas = [["Status", falhou ? "Falha" : "OK"], ["Duração", duracao(r.duracao)]];
-        if (r.linhas != null) linhas.push(["Linhas", numero(r.linhas)]);
-        if (falhou && r.erro) linhas.push(["Erro", String(r.erro).slice(0, 140)]);
-        const marca = falhou
-          ? '<circle r="7" fill="var(--card)"></circle><path d="M-4,-4L4,4M4,-4L-4,4" stroke="' + COR.falha +
-            '" stroke-width="2.5" stroke-linecap="round"></path>'
-          : '<circle r="6" fill="var(--card)"></circle><circle r="4.5" fill="' + COR.ok + '"></circle>';
-        svg += '<g class="graf-marca graf-ponto" tabindex="0" role="img" transform="translate(' + r1(xc) + "," + r1(yc) + ')" ' +
-          'data-tip="' + tip(r.job + " · " + r.hora, linhas) + '" aria-label="' +
-          esc(r.job + " às " + r.hora + ": " + (falhou ? "falha" : "ok")) + '">' +
-          '<circle class="graf-alvo" r="12"></circle>' + marca + "</g>";
+    // Jobs que rodam a cada poucos minutos geram pontos colados uns nos
+    // outros (e o anel de um apaga o vizinho). Execuções a menos de
+    // DISTANCIA_MIN px viram um grupo, desenhado como faixa contínua com
+    // tooltip de resumo; execuções isoladas continuam como ponto.
+    const DISTANCIA_MIN = 12;
+    const hm = (hora) => String(hora || "").slice(0, 5);
+    const pontoTip = (r) => {
+      const falhou = r.status !== "ok";
+      const linhas = [["Status", falhou ? "Falha" : "OK"], ["Duração", duracao(r.duracao)]];
+      if (r.linhas != null) linhas.push(["Linhas", numero(r.linhas)]);
+      if (falhou && r.erro) linhas.push(["Erro", String(r.erro).slice(0, 140)]);
+      return tip(r.job + " · " + r.hora, linhas);
+    };
+    const falhaX = (xc, yc) => '<g transform="translate(' + r1(xc) + "," + r1(yc) + ')">' +
+      '<circle r="7" fill="var(--card)"></circle><path d="M-4,-4L4,4M4,-4L-4,4" stroke="' + COR.falha +
+      '" stroke-width="2.5" stroke-linecap="round"></path></g>';
+
+    jobs.forEach((job, i) => {
+      const yc = topo + i * alturaFaixa + alturaFaixa / 2;
+      const doJob = registros
+        .filter((r) => (r.job || "-") === job)
+        .map((r) => ({ r, x: x(r.hora) }))
+        .sort((a, b) => a.x - b.x);
+
+      const grupos = [];
+      doJob.forEach((item) => {
+        const atual = grupos[grupos.length - 1];
+        if (atual && item.x - atual[atual.length - 1].x < DISTANCIA_MIN) atual.push(item);
+        else grupos.push([item]);
       });
+
+      grupos.forEach((grupo) => {
+        if (grupo.length === 1) {
+          const { r, x: xc } = grupo[0];
+          const falhou = r.status !== "ok";
+          svg += '<g class="graf-marca graf-ponto" tabindex="0" role="img" data-tip="' + pontoTip(r) + '" aria-label="' +
+            esc(r.job + " às " + r.hora + ": " + (falhou ? "falha" : "ok")) + '">' +
+            '<circle class="graf-alvo" cx="' + r1(xc) + '" cy="' + r1(yc) + '" r="12"></circle>' +
+            (falhou ? falhaX(xc, yc)
+              : '<circle cx="' + r1(xc) + '" cy="' + r1(yc) + '" r="6" fill="var(--card)"></circle>' +
+                '<circle cx="' + r1(xc) + '" cy="' + r1(yc) + '" r="4.5" fill="' + COR.ok + '"></circle>') +
+            "</g>";
+          return;
+        }
+        const x0 = grupo[0].x, x1 = grupo[grupo.length - 1].x;
+        const falhas = grupo.filter((g) => g.r.status !== "ok");
+        const duracoes = grupo.filter((g) => g.r.duracao != null).map((g) => Number(g.r.duracao));
+        const comLinhas = grupo.filter((g) => g.r.linhas != null);
+        const linhas = [
+          ["Execuções", numero(grupo.length)],
+          ["OK", numero(grupo.length - falhas.length)],
+          ["Falhas", numero(falhas.length)],
+        ];
+        if (duracoes.length) linhas.push(["Duração média", duracao(duracoes.reduce((s, v) => s + v, 0) / duracoes.length)]);
+        if (comLinhas.length) linhas.push(["Linhas", numero(comLinhas.reduce((s, g) => s + Number(g.r.linhas), 0))]);
+        if (falhas.length) linhas.push(["Última falha", hm(falhas[falhas.length - 1].r.hora)]);
+        const titulo = job + " · " + hm(grupo[0].r.hora) + " às " + hm(grupo[grupo.length - 1].r.hora);
+        const altura = 10;
+        svg += '<g class="graf-marca graf-grupo" tabindex="0" role="img" data-tip="' + tip(titulo, linhas) + '" aria-label="' +
+          esc(titulo + ": " + grupo.length + " execuções, " + falhas.length + " falhas") + '">' +
+          '<rect class="graf-alvo" x="' + r1(x0 - 8) + '" y="' + r1(yc - 12) + '" width="' + r1(x1 - x0 + 16) + '" height="24"></rect>' +
+          '<rect x="' + r1(x0 - altura / 2) + '" y="' + r1(yc - altura / 2) + '" width="' + r1(x1 - x0 + altura) +
+          '" height="' + altura + '" rx="' + altura / 2 + '" fill="' + COR.ok + '"></rect>' +
+          falhas.map((g) => falhaX(g.x, yc)).join("") +
+          "</g>";
+      });
+    });
 
     return '<svg class="graf" viewBox="0 0 ' + largura + " " + altura + '" width="' + largura + '" height="' + altura +
       '" role="group" aria-label="Linha do tempo das execuções do dia">' + svg + "</svg>";

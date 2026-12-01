@@ -109,6 +109,7 @@
 .chave.falha { background: var(--graf-falha) }
 .chave-ponto { width: 9px; height: 9px; border-radius: 50%; display: inline-block }
 .chave-ponto.ok { background: var(--graf-ok) }
+.chave-faixa { width: 18px; height: 8px; border-radius: 99px; background: var(--graf-ok); display: inline-block }
 .chave-x { color: var(--graf-falha); font-weight: 700; font-size: 15px; line-height: 1; font-style: normal }
 
 .grafico-area { min-height: 120px; transition: opacity .2s }
@@ -130,7 +131,9 @@
 .graf-marca:focus-visible path, .graf-marca:focus-visible rect:not(.graf-alvo):not(.graf-faixa) { filter: brightness(1.12) }
 .graf-coluna:hover .graf-alvo, .graf-barra:hover .graf-alvo { fill: var(--hover) }
 .graf-marca:focus-visible .graf-alvo { stroke: var(--vazio); stroke-width: 1.5 }
+.graf-ponto circle, .graf-ponto g { transform-box: fill-box; transform-origin: center }
 .graf-ponto:hover circle:not(.graf-alvo), .graf-ponto:focus-visible circle:not(.graf-alvo) { transform: scale(1.25) }
+.graf-grupo:hover .graf-alvo, .graf-grupo:focus-visible .graf-alvo { fill: var(--hover) }
 .graf-vazio {
   display: grid; place-items: center; min-height: 120px; color: var(--fraco); font-size: 13px;
   border: 1px dashed var(--borda); border-radius: 10px;

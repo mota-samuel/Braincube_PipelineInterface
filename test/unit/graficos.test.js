@@ -64,21 +64,43 @@ describe("linha do tempo", () => {
     { hora: "18:00:00", job: "a", status: "ok", duracao: 4, linhas: 0 },
   ];
 
-  test("um ponto por execução, falha com marcador próprio por cima", () => {
+  test("um ponto por execução, falha com marcador próprio", () => {
     const svg = G.linhaDoTempo(REG, { largura: 600 });
     assert.equal(contar(svg, /class="graf-marca graf-ponto"/g), 3);
     assert.equal(contar(svg, /M-4,-4L4,4/g), 1);
-    // falha desenhada por último (fica por cima dos pontos OK)
-    assert.ok(svg.lastIndexOf("M-4,-4") > svg.lastIndexOf('fill="var(--graf-ok)"'));
     assert.match(svg, /Erro\|HTTP 502/);
   });
 
   test("hora vira posição no dia (meio-dia no centro do eixo)", () => {
     const svg = G.linhaDoTempo([{ hora: "12:00:00", job: "x", status: "ok" }], { largura: 600 });
     const esq = Number(/<line class="graf-grade" x1="([\d.]+)"/.exec(svg)[1]);
-    const x = Number(/translate\(([\d.]+),/.exec(svg)[1]);
+    const x = Number(/<circle cx="([\d.]+)"/.exec(svg)[1]);
     const fim = 600 - 12;
     assert.ok(Math.abs(x - (esq + (fim - esq) / 2)) < 1);
+  });
+
+  test("execuções muito próximas viram uma faixa com resumo, sem pontos sobrepostos", () => {
+    // job a cada 5 min das 08:00 às 10:00, com uma falha às 09:00; outro job isolado
+    const rapidos = Array.from({ length: 25 }, (_, i) => {
+      const min = 8 * 60 + i * 5;
+      const hora = String(Math.floor(min / 60)).padStart(2, "0") + ":" + String(min % 60).padStart(2, "0") + ":00";
+      return { hora, job: "dados rapidos", status: hora === "09:00:00" ? "falha" : "ok", duracao: 2, linhas: 10 };
+    });
+    const svg = G.linhaDoTempo(rapidos.concat([{ hora: "15:00:00", job: "mensal", status: "ok", duracao: 30 }]), { largura: 500 });
+    assert.equal(contar(svg, /class="graf-marca graf-grupo"/g), 1);
+    assert.equal(contar(svg, /class="graf-marca graf-ponto"/g), 1);  // só o mensal
+    assert.equal(contar(svg, /M-4,-4L4,4/g), 1);                     // a falha continua visível
+    assert.match(svg, /data-tip="dados rapidos · 08:00 às 10:00\nExecuções\|25\nOK\|24\nFalhas\|1/);
+    assert.match(svg, /Última falha\|09:00/);
+    // o × da falha vem depois da faixa, então fica por cima dela
+    assert.ok(svg.indexOf("M-4,-4") > svg.indexOf('rx="5" fill="var(--graf-ok)"'));
+  });
+
+  test("em tela larga, execuções espaçadas continuam como pontos", () => {
+    const horas = ["02:00:00", "06:00:00", "10:00:00"].map((hora) => ({ hora, job: "j", status: "ok" }));
+    const svg = G.linhaDoTempo(horas, { largura: 800 });
+    assert.equal(contar(svg, /graf-ponto"/g), 3);
+    assert.equal(contar(svg, /graf-grupo"/g), 0);
   });
 
   test("dia sem execuções mostra aviso", () => {
