@@ -79,7 +79,24 @@ def main() -> None:
         from src.ambiente.aplicacao.servico import ServicoConfiguracao
         from src.ambiente.infraestrutura.repositorio import RepositorioInstancia
         usuarios.criar("dev", "senha-dev-e2e", "desenvolvedor")
-        configuracao = ServicoConfiguracao(RepositorioInstancia(raiz / "instancia"))
+        repositorio = RepositorioInstancia(raiz / "instancia")
+        servidor = None
+        try:  # seção "Servidor e pastas" (settings.yaml temporário)
+            from src.ambiente.aplicacao.servidor import ServicoServidor
+            from src.bootstrap import _e_desenvolvedor_ativo
+            arquivo_settings = raiz / "settings.yaml"
+            arquivo_settings.write_text(
+                f"data_dir: {settings.data_dir}\nmax_workers: 1\nconsultas_dir: {config / 'queries'}\n"
+                f"api:\n  host: 127.0.0.1\n  porta: {opcoes.porta}\n  frontend_dir: {FRONT}\n"
+                f"  arquivo_usuarios: {raiz / 'usuarios.json'}\n  cookie_secure: false\n",
+                encoding="utf-8")
+            settings.api.arquivo_usuarios = raiz / "usuarios.json"
+            settings.api.porta, settings.api.host, settings.api.frontend_dir = opcoes.porta, "127.0.0.1", FRONT
+            settings.api.cookie_secure = False
+            servidor = ServicoServidor(arquivo_settings, settings, repositorio.pasta / "backups", _e_desenvolvedor_ativo)
+        except ImportError:
+            pass
+        configuracao = ServicoConfiguracao(repositorio, servidor=servidor) if servidor else ServicoConfiguracao(repositorio)
         configuracao.migrar_se_preciso(settings, None)
         extras = {"configuracao": configuracao, "settings": settings}
     except ImportError:

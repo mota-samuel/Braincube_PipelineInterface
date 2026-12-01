@@ -46,6 +46,24 @@
         { chave: "assinatura_email", rotulo: "Assinatura no rodapé dos e-mails", tipo: "text" },
       ],
     },
+    {
+      id: "servidor", titulo: "Servidor e pastas", fonte: "servidor", largo: true,
+      descricao: "settings.yaml: pastas, servidor do painel, sessão e cookies",
+      campos: [
+        { chave: "data_dir", caminho: true, rotulo: "Pasta de dados (saídas e estado)", tipo: "text" },
+        { chave: "consultas_dir", caminho: true, rotulo: "Pasta das consultas", tipo: "text", dica: "config/queries" },
+        { chave: "api.frontend_dir", caminho: true, rotulo: "Pasta do front (vazio: não servir)", tipo: "text" },
+        { chave: "api.arquivo_usuarios", caminho: true, rotulo: "Arquivo de usuários (vazio: na pasta de dados)", tipo: "text" },
+        { chave: "max_workers", rotulo: "Consultas em paralelo", tipo: "number", min: 1, max: 32 },
+        { chave: "api.host", rotulo: "Endereço do servidor", tipo: "text", dica: "0.0.0.0 (rede) ou 127.0.0.1 (só esta máquina)" },
+        { chave: "api.porta", rotulo: "Porta", tipo: "number", min: 1, max: 65535 },
+        { chave: "api.sessao_horas", rotulo: "Duração da sessão (h)", tipo: "number", min: 1, max: 720, passo: 0.5 },
+        { chave: "api.sessao_inatividade_horas", rotulo: "Expira sem uso após (h; 0 desliga)", tipo: "number", min: 0, max: 720, passo: 0.5 },
+        { chave: "api.cookie_samesite", rotulo: "Cookie SameSite", tipo: "select", opcoes: ["Lax", "Strict", "None"] },
+        { chave: "api.cookie_secure", rotulo: "Cookie só em HTTPS (Secure)", tipo: "checkbox" },
+        { chave: "api.origens_cors", rotulo: "Origens CORS (uma por linha)", tipo: "lista", dica: "http://servidor:5500" },
+      ],
+    },
   ];
   const FUSOS = ["America/Sao_Paulo", "America/Manaus", "America/Fortaleza", "America/Recife",
     "America/Cuiaba", "America/Belem", "America/Porto_Velho", "America/Rio_Branco", "UTC"];
@@ -76,9 +94,52 @@
 
   /* ── montagem ─────────────────────────────────────────────────── */
 
+  const valoresDe = (def) => (def.fonte === "servidor"
+    ? ((visao.servidor || {}).valores || {})
+    : ((visao.parametros || {})[def.id] || {}));
+
+  function criarEntrada(c, valor) {
+    let input;
+    if (c.tipo === "select") {
+      input = document.createElement("select");
+      c.opcoes.forEach((o) => { const op = document.createElement("option"); op.value = o; op.textContent = o; input.append(op); });
+      input.value = valor || c.opcoes[0];
+    } else if (c.tipo === "lista") {
+      input = document.createElement("textarea");
+      input.rows = 3;
+      input.value = Array.isArray(valor) ? valor.join("\n") : (valor || "");
+    } else {
+      input = document.createElement("input");
+      input.type = c.tipo;
+      if (c.tipo === "checkbox") input.checked = Boolean(valor);
+      else input.value = valor == null ? "" : valor;
+      if (c.min != null) input.min = c.min;
+      if (c.max != null) input.max = c.max;
+      if (c.passo != null) input.step = c.passo;
+      if (c.lista) input.setAttribute("list", c.lista);
+    }
+    input.name = c.chave;
+    input.dataset.campo = c.chave;
+    input.autocomplete = "off";
+    input.spellcheck = false;
+    if (c.dica) input.placeholder = c.dica;
+    return input;
+  }
+
+  function valorDaEntrada(c, input) {
+    if (c.tipo === "checkbox") return input.checked;
+    if (c.tipo === "lista") return input.value.split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+    const v = input.value.trim();
+    if (c.tipo === "number") return v === "" ? null : Number(v);
+    return v;
+  }
+
+  const igual = (a, b) => JSON.stringify(a == null || a === "" ? null : a) === JSON.stringify(b == null || b === "" ? null : b);
+
   function montarSecao(def) {
-    const valores = (visao.parametros || {})[def.id] || {};
-    const cartao = criar("section", "cfg-cartao");
+    const valores = valoresDe(def);
+    const naSubida = def.fonte === "servidor" ? new Set((visao.servidor || {}).na_subida || []) : new Set();
+    const cartao = criar("section", "cfg-cartao" + (def.largo ? " cfg-largo" : ""));
     cartao.dataset.secao = def.id;
 
     const topo = criar("header", "cfg-cartao-topo");
@@ -89,21 +150,22 @@
 
     const grade = criar("div", "cfg-campos");
     def.campos.forEach((c) => {
-      const rotulo = criar("label", "cfg-campo");
-      rotulo.append(criar("span", null, c.rotulo));
-      const input = document.createElement("input");
-      input.type = c.tipo;
-      input.name = c.chave;
-      input.dataset.campo = c.chave;
-      input.autocomplete = "off";
-      input.spellcheck = false;
-      if (c.min != null) input.min = c.min;
-      if (c.max != null) input.max = c.max;
-      if (c.passo != null) input.step = c.passo;
-      if (c.dica) input.placeholder = c.dica;
-      if (c.lista) input.setAttribute("list", c.lista);
-      input.value = valores[c.chave] == null ? "" : valores[c.chave];
-      rotulo.append(input);
+      const rotulo = criar("label", "cfg-campo" + (c.tipo === "checkbox" ? " cfg-marcar" : "") +
+        (c.tipo === "lista" ? " cfg-amplo" : "") + (c.caminho ? " cfg-caminho" : ""));
+      const nome = criar("span", null, c.rotulo);
+      if (naSubida.has(c.chave)) {
+        const selo = criar("i", "cfg-reinicio", "reinício");
+        selo.title = "vale depois de reiniciar o serviço";
+        nome.append(" ", selo);
+      }
+      const input = criarEntrada(c, valores[c.chave]);
+      const padrao = def.fonte === "servidor" ? ((visao.servidor || {}).padroes || {})[c.chave] : undefined;
+      if (padrao != null && (valores[c.chave] == null || valores[c.chave] === "") && c.tipo !== "checkbox" && c.tipo !== "select") {
+        input.placeholder = "padrão: " + padrao;
+      }
+      if (c.caminho) input.title = input.value;
+      if (c.tipo === "checkbox") rotulo.append(input, nome);
+      else rotulo.append(nome, input);
       grade.append(rotulo);
     });
     cartao.append(grade);
@@ -203,7 +265,17 @@
 
   function montar() {
     const alvo = $("secoes");
-    alvo.replaceChildren(...SECOES.map(montarSecao));
+    // Sem a seção servidor no back (processo sem settings.yaml), ela some.
+    alvo.replaceChildren(...SECOES.filter((d) => d.fonte !== "servidor" || visao.servidor).map(montarSecao));
+    const servidor = visao.servidor || {};
+    const pendentes = servidor.pendente_reinicio || [];
+    const obsoletos = servidor.obsoletos || [];
+    aviso("aviso-reinicio", [
+      pendentes.length ? "Aguardando reinício do serviço para valer: " + pendentes.join(", ") +
+        ". Reinicie o run_scheduler_loop.bat (se a porta ou o endereço mudarem, o painel passa a abrir no novo endereço)." : "",
+      obsoletos.length ? "O settings.yaml ainda tem " + obsoletos.join(", ") +
+        ", que já não são lidos (ficam nas seções Braincube e Ambiente) e serão removidos ao salvar Servidor e pastas." : "",
+    ].filter(Boolean).join(" "));
     if (!document.getElementById("fusos")) {
       const lista = document.createElement("datalist");
       lista.id = "fusos";
@@ -221,13 +293,12 @@
 
   function coletar(cartao) {
     const def = SECOES.find((s) => s.id === cartao.dataset.secao);
-    const atuais = (visao.parametros || {})[def.id] || {};
+    const atuais = valoresDe(def);
     const valores = {};
     def.campos.forEach((c) => {
       const input = cartao.querySelector('[data-campo="' + c.chave + '"]');
-      let v = input.value.trim();
-      if (c.tipo === "number") v = v === "" ? null : Number(v);
-      if (v !== atuais[c.chave]) valores[c.chave] = v;
+      const v = valorDaEntrada(c, input);
+      if (!igual(v, atuais[c.chave])) valores[c.chave] = v;
     });
     const segredos = {};
     cartao.querySelectorAll("[data-segredo]").forEach((linha) => {
@@ -296,7 +367,11 @@
       pendente = null;
       montar();
       const r = document.querySelector('[data-secao="' + secao + '"] .cfg-resultado');
-      if (r) { r.className = "cfg-resultado ok"; r.textContent = "✓ salvo; já vale para as próximas execuções"; }
+      if (r) {
+        const pendentes = secao === "servidor" ? ((visao.servidor || {}).pendente_reinicio || []) : [];
+        r.className = "cfg-resultado ok";
+        r.textContent = pendentes.length ? "✓ salvo no settings.yaml; parte vale após reiniciar" : "✓ salvo; já vale para as próximas execuções";
+      }
     } catch (erro) {
       const el = $("confirmar-erro");
       el.textContent = erro.message;
