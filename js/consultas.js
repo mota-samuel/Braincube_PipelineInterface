@@ -1182,6 +1182,7 @@
       el("estrutura").innerHTML = "";
       el("preview-info").textContent = "";
       el("preview-tabela").innerHTML = "";
+      mostrarMetricas(null);
     } catch (erro) {
       mostrarErroGeral("Não foi possível abrir " + nome + ": " + erro.message);
     }
@@ -1211,6 +1212,7 @@
     botao.disabled = true;
     rotulo.textContent = "Executando…";
     el("preview-info").textContent = "executando, isso pode demorar…";
+    mostrarMetricas(null);
 
     try {
       const atual = await req("GET", "/queries/" + encodeURIComponent(state.nome));
@@ -1232,12 +1234,20 @@
     }
   }
 
+  function mostrarMetricas(metricas, duracao) {
+    const rodape = el("preview-metricas");
+    const html = metricas && window.MetricasPreview ? window.MetricasPreview.montar(metricas, duracao) : "";
+    rodape.innerHTML = html;
+    rodape.hidden = !html;
+  }
+
   function renderPreview(dados) {
     const colunas = dados.colunas || [];
     const linhas = dados.linhas || [];
 
     el("preview-info").textContent = dados.linhas_totais + " linha(s) · " +
       dados.duracao_s + "s" + (dados.parcial ? " · exibindo " + linhas.length : "");
+    mostrarMetricas(dados.metricas, dados.duracao_s);
 
     if (!colunas.length) {
       el("preview-tabela").innerHTML = '<p class="vazio">A consulta não retornou colunas.</p>';
@@ -1445,6 +1455,7 @@
       el("btn-descartar").disabled = true;
       el("estrutura").innerHTML = "";
       el("preview-tabela").innerHTML = "";
+      mostrarMetricas(null);
       el("preview-info").textContent = "";
       marcarPendente(false);
       renderFaixa();
