@@ -54,7 +54,14 @@
       <div class="form-topo">
         <span id="form-nome" class="form-nome">selecione uma consulta</span>
         <span id="form-estado" class="fraco" role="status" aria-live="polite">—</span>
+        <button type="button" id="btn-avancado" class="botao-secundario" disabled
+          aria-haspopup="dialog" aria-controls="dlg-avancado">
+          <span aria-hidden="true">⚙</span>&nbsp;Configurações avançadas
+          <span id="avancado-erros" class="selo-erro" hidden></span>
+        </button>
       </div>
+
+      <div id="resumo-avancado" class="resumo-avancado" hidden></div>
 
       <div id="erros" class="erros" hidden aria-live="polite"></div>
       <div id="campos" class="campos"></div>
@@ -92,6 +99,37 @@
     </aside>
   </div>
 </main>
+
+<dialog id="dlg-avancado" class="dlg dlg-avancado" aria-labelledby="avancado-titulo">
+  <div class="avancado-caixa">
+    <header class="avancado-topo">
+      <div>
+        <h2 id="avancado-titulo">Configurações avançadas</h2>
+        <p id="avancado-sub" class="fraco">—</p>
+      </div>
+      <span id="avancado-estado" class="fraco" aria-live="polite"></span>
+      <button type="button" id="btn-avancado-fechar" class="botao-min" aria-label="Fechar">✕</button>
+    </header>
+
+    <div id="avancado-erros-lista" class="erros" hidden aria-live="polite"></div>
+
+    <div class="avancado-corpo">
+      <nav id="avancado-abas" class="avancado-abas" role="tablist" aria-orientation="vertical"></nav>
+      <div id="campos-avancados" class="campos avancado-campos"></div>
+      <aside class="avancado-ajuda">
+        <h3>Ajuda</h3>
+        <div id="ajuda-avancado" class="ajuda" aria-live="polite">
+          <p class="fraco">Passe o mouse ou o foco sobre um campo para ver a explicação.</p>
+        </div>
+      </aside>
+    </div>
+
+    <footer class="dlg-acoes">
+      <span class="fraco dica-salvar">As alterações são salvas no rascunho automaticamente.</span>
+      <button type="button" id="btn-avancado-ok" class="botao">Concluir</button>
+    </footer>
+  </div>
+</dialog>
 
 <dialog id="dlg-nova" class="dlg">
   <form id="form-nova" method="dialog" novalidate>

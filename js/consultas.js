@@ -17,12 +17,22 @@
  *   5. ao trocar de consulta, descartar ou excluir, os salvamentos pendentes
  *      da consulta anterior são invalidados por "geração" e não tocam a
  *      tela nova.
+ *
+ * Configurações avançadas: grupos marcados com `avancado` no esquema são
+ * desenhados no pop-up #dlg-avancado (em #campos-avancados) em vez de no
+ * formulário principal (#campos). O pop-up é fixo no HTML, então redesenhar
+ * o formulário não o fecha. Coleta, eventos e ajuda olham as duas áreas.
  */
 (() => {
   const BASE = (window.ETL_API || "").replace(/\/+$/, "");
   const API = "/api/v1";
   const DEBOUNCE_SALVAR = 900;
   const SELETOR_AJUDA = "[data-chave],[data-regra-campo],[data-filtro]";
+
+  /* Usado só se o back-end ainda não declarar `avancado` nos grupos. */
+  const GRUPOS_AVANCADOS_PADRAO = new Set([
+    "basico", "order", "window", "definitions", "rename", "filter", "output",
+  ]);
 
   const state = {
     lista: { publicadas: [], rascunhos: [], aviso: null },
@@ -40,9 +50,27 @@
     erroFiltro: null,
     timer: null,
     fila: Promise.resolve(false),
+    abaAvancada: null,
+    erros: [],
   };
 
   const el = (id) => document.getElementById(id);
+
+  // Áreas de formulário: principal e pop-up de configurações avançadas.
+  const areas = () => [el("campos"), el("campos-avancados")].filter(Boolean);
+  const qsa = (seletor) => areas().flatMap((a) => Array.from(a.querySelectorAll(seletor)));
+  const qs = (seletor) => qsa(seletor)[0] || null;
+
+  function ehAvancado(grupo) {
+    if (!grupo || grupo.tipo === "regras") return false;
+    return "avancado" in grupo
+      ? Boolean(grupo.avancado)
+      : GRUPOS_AVANCADOS_PADRAO.has(grupo.id);
+  }
+
+  function gruposAvancados() {
+    return ((state.esquema && state.esquema.grupos) || []).filter(ehAvancado);
+  }
 
   const esc = (v) => String(v == null ? "" : v).replace(/[&<>"]/g, (c) => (
     { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]
@@ -211,7 +239,7 @@
   }
 
   function renderRegras() {
-    const alvo = el("campos").querySelector('.grupo[data-grupo="rules"] .regras');
+    const alvo = qs('.grupo[data-grupo="rules"] .regras');
     if (!alvo || !state.esquema) return;
     const tiposConhecidos = Object.keys(state.esquema.regras || {});
 
@@ -293,41 +321,172 @@
     });
   }
 
+  function htmlDoGrupo(grupo) {
+    if (grupo.tipo === "regras") {
+      return '<section class="grupo" data-grupo="rules"><h3>' + esc(grupo.titulo) +
+        "</h3>" + '<div class="regras"></div>' +
+        '<button type="button" id="btn-add-regra" class="item-acao">adicionar regra</button>' +
+        "</section>";
+    }
+    const campos = (grupo.campos || []).map((campo) => {
+      if (campo.tipo === "json") return criarControle(campo, state.filtro);
+      return criarControle(campo, state.valores ? state.valores[campo.chave] : null);
+    }).join("");
+    return '<section class="grupo" data-grupo="' + esc(grupo.id) + '"' +
+      (ehAvancado(grupo) ? ' role="tabpanel" aria-labelledby="aba-' + esc(grupo.id) + '"' : "") +
+      "><h3>" + esc(grupo.titulo) + "</h3>" + campos + "</section>";
+  }
+
   function renderFormulario() {
-    const alvo = el("campos");
+    const principal = el("campos");
+    const avancado = el("campos-avancados");
     if (!state.esquema) {
-      alvo.innerHTML = "";
+      principal.innerHTML = "";
+      avancado.innerHTML = "";
+      renderAbasAvancadas();
+      renderResumoAvancado();
       renderFaixa();
       renderEtapas();
       return;
     }
 
-    alvo.innerHTML = state.esquema.grupos.map((grupo) => {
-      if (grupo.tipo === "regras") {
-        return '<section class="grupo" data-grupo="rules"><h3>' + esc(grupo.titulo) +
-          "</h3>" + '<div class="regras"></div>' +
-          '<button type="button" id="btn-add-regra" class="item-acao">adicionar regra</button>' +
-          "</section>";
-      }
-      const campos = (grupo.campos || []).map((campo) => {
-        if (campo.tipo === "json") return criarControle(campo, state.filtro);
-        return criarControle(campo, state.valores ? state.valores[campo.chave] : null);
-      }).join("");
-      return '<section class="grupo" data-grupo="' + esc(grupo.id) + '"><h3>' +
-        esc(grupo.titulo) + "</h3>" + campos + "</section>";
-    }).join("");
+    const grupos = state.esquema.grupos || [];
+    principal.innerHTML = grupos.filter((g) => !ehAvancado(g)).map(htmlDoGrupo).join("") ||
+      '<p class="dica">Os campos desta consulta ficam em Configurações avançadas.</p>';
+    avancado.innerHTML = grupos.filter(ehAvancado).map(htmlDoGrupo).join("");
 
-    state.esquema.grupos.forEach((grupo) => {
+    grupos.forEach((grupo) => {
       (grupo.campos || []).filter((c) => c.tipo === "objetos").forEach((campo) => {
-        const alvoObj = alvo.querySelector('.objetos[data-chave="' + campo.chave + '"]');
+        const alvoObj = qs('.objetos[data-chave="' + campo.chave + '"]');
         renderObjetosEm(alvoObj, campo, state.valores[campo.chave], campo.chave);
       });
     });
 
     renderRegras();
     aplicarDependencias();
+    renderAbasAvancadas();
+    renderResumoAvancado();
     renderFaixa();
     renderEtapas();
+  }
+
+  // --- configurações avançadas (pop-up) ----------------------------------
+
+  function renderAbasAvancadas() {
+    const nav = el("avancado-abas");
+    const grupos = gruposAvancados();
+    el("btn-avancado").disabled = !state.nome || !grupos.length;
+
+    if (!grupos.length) {
+      nav.innerHTML = "";
+      if (el("dlg-avancado").open) el("dlg-avancado").close();
+      return;
+    }
+    if (!grupos.some((g) => g.id === state.abaAvancada)) state.abaAvancada = grupos[0].id;
+
+    const comErro = gruposComErro();
+    nav.innerHTML = grupos.map((g) => {
+      const ativa = g.id === state.abaAvancada;
+      return '<button type="button" role="tab" id="aba-' + esc(g.id) + '" class="aba' +
+        (comErro.has(g.id) ? " com-erro" : "") + '" data-aba="' + esc(g.id) + '"' +
+        ' aria-selected="' + ativa + '" tabindex="' + (ativa ? "0" : "-1") + '">' +
+        esc(g.titulo) + "</button>";
+    }).join("");
+    selecionarAba(state.abaAvancada, false);
+  }
+
+  function selecionarAba(id, focar) {
+    state.abaAvancada = id;
+    el("avancado-abas").querySelectorAll("[data-aba]").forEach((b) => {
+      const ativa = b.dataset.aba === id;
+      b.setAttribute("aria-selected", String(ativa));
+      b.tabIndex = ativa ? 0 : -1;
+      if (ativa && focar) b.focus();
+    });
+    el("campos-avancados").querySelectorAll(":scope > .grupo").forEach((sec) => {
+      sec.hidden = sec.dataset.grupo !== id;
+    });
+    el("campos-avancados").scrollTop = 0;
+  }
+
+  function abrirAvancado(id) {
+    if (!state.nome || !state.esquema || !gruposAvancados().length) return;
+    if (id) selecionarAba(id, false);
+    el("avancado-sub").textContent = state.nome;
+    el("avancado-estado").textContent = el("form-estado").textContent;
+    const dlg = el("dlg-avancado");
+    if (!dlg.open) dlg.showModal();
+    const primeiro = el("campos-avancados")
+      .querySelector(':scope > .grupo:not([hidden]) :is(input,select,textarea):not([disabled])');
+    if (primeiro) primeiro.focus();
+  }
+
+  function fecharAvancado() {
+    const dlg = el("dlg-avancado");
+    if (dlg.open) dlg.close();
+  }
+
+  /* Resumo das configurações avançadas no formulário principal: dá contexto
+   * sem abrir o pop-up, e cada item leva direto para a aba correspondente. */
+  function renderResumoAvancado() {
+    const alvo = el("resumo-avancado");
+    if (!state.esquema || !state.nome || !gruposAvancados().length) {
+      alvo.hidden = true;
+      alvo.innerHTML = "";
+      return;
+    }
+    const v = state.valores || {};
+    const ids = new Set(gruposAvancados().map((g) => g.id));
+    const itens = [];
+    const add = (grupo, rotulo, valor) => {
+      if (ids.has(grupo)) itens.push([grupo, rotulo, valor]);
+    };
+
+    const colunas = Array.isArray(v["output.columns"])
+      ? v["output.columns"].filter(Boolean).length
+      : String(v["output.columns"] || "").split("\n").filter((x) => x.trim()).length;
+    const operadores = Object.keys(state.filtro || {});
+
+    add("basico", "status", v.enabled === false ? "inativa" : "ativa");
+    add("basico", "origem", v.data_source || "—");
+    add("window", "janela", v["window.lookback_years"]
+      ? v["window.lookback_years"] + " ano(s)" : "—");
+    add("filter", "filtro", operadores.length ? operadores.join(", ") : "nenhum");
+    add("output", "saída", v["output.file"] || "—");
+    add("output", "colunas", String(colunas));
+
+    const comErro = gruposComErro();
+    alvo.hidden = !itens.length;
+    alvo.innerHTML = itens.map(([grupo, rotulo, valor]) =>
+      '<button type="button" class="resumo-item' + (comErro.has(grupo) ? " com-erro" : "") +
+      '" data-abrir-aba="' + esc(grupo) + '"><span class="r">' + esc(rotulo) +
+      '</span><span class="v">' + esc(valor) + "</span></button>").join("");
+  }
+
+  /* Descobre a qual grupo um erro pertence: pela chave exata, por prefixo
+   * ("output.columns.0" → output.columns) ou pelo primeiro segmento. */
+  function grupoDoErro(campo) {
+    if (!campo || !state.esquema) return null;
+    const c = String(campo);
+    for (const grupo of state.esquema.grupos || []) {
+      for (const def of grupo.campos || []) {
+        if (c === def.chave || c.startsWith(def.chave + ".")) return grupo.id;
+      }
+    }
+    const raiz = c.split(".")[0];
+    if (raiz === "rules") return "rules";
+    const porId = (state.esquema.grupos || []).find((g) => g.id === raiz);
+    return porId ? porId.id : null;
+  }
+
+  function gruposComErro() {
+    const ids = new Set(gruposAvancados().map((g) => g.id));
+    const saida = new Set();
+    (state.erros || []).forEach((e) => {
+      const g = grupoDoErro(e.campo);
+      if (g && ids.has(g)) saida.add(g);
+    });
+    return saida;
   }
 
   function valorDoControle(control) {
@@ -387,12 +546,17 @@
   }
 
   function irParaGrupo(id) {
+    const grupo = ((state.esquema && state.esquema.grupos) || []).find((g) => g.id === id);
+    if (ehAvancado(grupo)) {
+      abrirAvancado(id);
+      return;
+    }
     const alvo = el("campos").querySelector('.grupo[data-grupo="' + id + '"]');
     if (alvo) alvo.scrollIntoView({ block: "start", behavior: "smooth" });
   }
 
   function irParaRegra(indice) {
-    const alvo = el("campos").querySelector('.regra[data-indice="' + indice + '"]');
+    const alvo = qs('.regra[data-indice="' + indice + '"]');
     if (alvo) alvo.scrollIntoView({ block: "center", behavior: "smooth" });
   }
 
@@ -422,13 +586,12 @@
 
   function coletar() {
     const valores = {};
-    el("campos")
-      .querySelectorAll("input[data-chave], select[data-chave], textarea[data-chave]")
+    qsa("input[data-chave], select[data-chave], textarea[data-chave]")
       .forEach((control) => {
         valores[control.dataset.chave] = lerValorControle(control);
       });
 
-    el("campos").querySelectorAll(".objetos[data-chave]").forEach((bloco) => {
+    qsa(".objetos[data-chave]").forEach((bloco) => {
       const chave = bloco.dataset.chave;
       if (chave.startsWith("rules.")) return;
       valores[chave] = Array.from(bloco.querySelectorAll(".objeto")).map((linha) => {
@@ -445,7 +608,7 @@
      * liberada depois de confirmação, em executarSalvar(interativo). */
     let filtro = {};
     let erroFiltro = null;
-    const area = el("campos").querySelector("[data-filtro]");
+    const area = qs("[data-filtro]");
     if (area) {
       const texto = area.value.trim();
       if (texto) {
@@ -464,7 +627,7 @@
     }
 
     const regras = [];
-    el("campos").querySelectorAll('.grupo[data-grupo="rules"] .regra').forEach((bloco) => {
+    qsa('.grupo[data-grupo="rules"] .regra').forEach((bloco) => {
       const indice = Number(bloco.dataset.indice);
       const original = state.regras[indice] || {};
       const seletor = bloco.querySelector("[data-regra-tipo]");
@@ -512,6 +675,15 @@
     const alvo = el("form-estado");
     alvo.classList.toggle("pendente", state.pendente);
     if (state.pendente) alvo.textContent = "alterações não salvas…";
+  }
+
+  // O pop-up cobre o formulário: o estado de salvamento é espelhado nele.
+  function espelharEstado() {
+    const origem = el("form-estado");
+    const destino = el("avancado-estado");
+    if (!origem || !destino) return;
+    destino.textContent = origem.textContent;
+    destino.classList.toggle("pendente", origem.classList.contains("pendente"));
   }
 
   function agendarSalvar() {
@@ -610,6 +782,8 @@
         ? (semMudanca ? "sem alterações" : "rascunho salvo")
         : "corrija os erros";
 
+      renderResumoAvancado();
+
       if (resultado.aviso_formatacao) {
         const caixa = el("aviso");
         caixa.hidden = false;
@@ -630,16 +804,28 @@
   }
 
   function renderErros(erros) {
-    const caixa = el("erros");
-    if (!erros || !erros.length) {
-      caixa.hidden = true;
-      caixa.innerHTML = "";
-      return;
-    }
-    caixa.hidden = false;
-    caixa.innerHTML = "<ul>" + erros.map((e) =>
-      "<li>" + (e.campo ? "<b>" + esc(e.campo) + "</b>: " : "") + esc(e.mensagem) + "</li>"
-    ).join("") + "</ul>";
+    state.erros = erros || [];
+    const html = state.erros.length
+      ? "<ul>" + state.erros.map((e) =>
+          "<li>" + (e.campo ? "<b>" + esc(e.campo) + "</b>: " : "") + esc(e.mensagem) + "</li>"
+        ).join("") + "</ul>"
+      : "";
+    ["erros", "avancado-erros-lista"].forEach((id) => {
+      const caixa = el(id);
+      caixa.hidden = !html;
+      caixa.innerHTML = html;
+    });
+
+    // Selo no botão e marca nas abas que têm erro.
+    const comErro = gruposComErro();
+    const selo = el("avancado-erros");
+    selo.hidden = comErro.size === 0;
+    selo.textContent = comErro.size ? String(comErro.size) : "";
+    selo.title = comErro.size ? comErro.size + " seção(ões) com erro" : "";
+    el("avancado-abas").querySelectorAll("[data-aba]").forEach((b) => {
+      b.classList.toggle("com-erro", comErro.has(b.dataset.aba));
+    });
+    renderResumoAvancado();
   }
 
   function renderEstrutura(estrutura) {
@@ -681,6 +867,7 @@
       state.geracao += 1;
 
       state.nome = nome;
+      state.erros = [];
       if (dados.esquema) state.esquema = dados.esquema;
       state.valores = dados.valores || {};
       state.filtro = dados.filtro || {};
@@ -901,7 +1088,10 @@
       state.filtro = {};
       state.filtroPublicado = {};
       state.regras = [];
-      el("campos").innerHTML = "";
+      state.erros = [];
+      fecharAvancado();
+      renderFormulario();
+      renderErros([]);
       el("form-nome").textContent = "selecione uma consulta";
       el("form-estado").textContent = "—";
       el("btn-publicar").disabled = true;
@@ -943,8 +1133,9 @@
   function mostrarAjuda(chave, tipoRegra) {
     const info = encontrarAjuda(chave, tipoRegra);
     if (!info) return;
-    el("ajuda").innerHTML =
-      '<p class="ajuda-campo">' + esc(info[0]) + "</p><p>" + esc(info[1]) + "</p>";
+    const html = '<p class="ajuda-campo">' + esc(info[0]) + "</p><p>" + esc(info[1]) + "</p>";
+    el("ajuda").innerHTML = html;
+    el("ajuda-avancado").innerHTML = html;
   }
 
   function mostrarAjudaDoAlvo(evento) {
@@ -962,50 +1153,25 @@
 
   // --- eventos -----------------------------------------------------------
 
-  function ligarEventos() {
-    el("lista-publicadas").addEventListener("click", (evento) => {
-      const b = evento.target.closest("button[data-nome]");
-      if (b) abrir(b.dataset.nome);
-    });
-
-    el("lista-rascunhos").addEventListener("click", (evento) => {
-      const b = evento.target.closest("button[data-nome]");
-      if (b) abrir(b.dataset.nome);
-    });
-
-    // Faixa de ações: adicionar etapa e ir para uma seção
-    el("faixa").addEventListener("click", (evento) => {
-      const add = evento.target.closest("[data-add-regra]");
-      if (add) {
-        adicionarRegra(add.dataset.addRegra);
-        return;
-      }
-      const ir = evento.target.closest("[data-ir-grupo]");
-      if (ir) irParaGrupo(ir.dataset.irGrupo);
-    });
-
-    // Etapas aplicadas: rola até a regra correspondente
-    el("etapas").addEventListener("click", (evento) => {
-      const item = evento.target.closest("[data-ir-regra]");
-      if (item) irParaRegra(Number(item.dataset.irRegra));
-    });
-
-    el("campos").addEventListener("input", () => {
+  /* Listeners do formulário. Ligados em #campos e em #campos-avancados:
+   * as duas áreas compartilham o mesmo state e o mesmo salvamento. */
+  function ligarEventosDaArea(area) {
+    area.addEventListener("input", () => {
       marcarPendente(true);
       agendarSalvar();
-      const area = el("campos").querySelector("[data-filtro]");
-      if (area && document.activeElement === area) {
+      const filtro = qs("[data-filtro]");
+      if (filtro && document.activeElement === filtro) {
         try {
-          if (area.value.trim()) JSON.parse(area.value);
-          area.classList.remove("invalido");
+          if (filtro.value.trim()) JSON.parse(filtro.value);
+          filtro.classList.remove("invalido");
         } catch (_) {
-          area.classList.add("invalido");
+          filtro.classList.add("invalido");
         }
       }
     });
 
     // Um único listener de change
-    el("campos").addEventListener("change", (evento) => {
+    area.addEventListener("change", (evento) => {
       const seletor = evento.target.closest("[data-regra-tipo]");
       if (seletor) {
         sincronizarTela();
@@ -1021,10 +1187,10 @@
     });
 
     // Ajuda por mouse e por teclado
-    el("campos").addEventListener("mouseover", mostrarAjudaDoAlvo);
-    el("campos").addEventListener("focusin", mostrarAjudaDoAlvo);
+    area.addEventListener("mouseover", mostrarAjudaDoAlvo);
+    area.addEventListener("focusin", mostrarAjudaDoAlvo);
 
-    el("campos").addEventListener("click", (evento) => {
+    area.addEventListener("click", (evento) => {
       if (evento.target.closest("#btn-add-regra")) {
         const primeiro = Object.keys((state.esquema && state.esquema.regras) || {})[0];
         adicionarRegra(primeiro);
@@ -1097,6 +1263,84 @@
         agendarSalvar();
       }
     });
+  }
+
+  function ligarEventosAvancado() {
+    el("btn-avancado").addEventListener("click", () => abrirAvancado());
+    el("btn-avancado-fechar").addEventListener("click", fecharAvancado);
+    el("btn-avancado-ok").addEventListener("click", fecharAvancado);
+
+    el("resumo-avancado").addEventListener("click", (evento) => {
+      const item = evento.target.closest("[data-abrir-aba]");
+      if (item) abrirAvancado(item.dataset.abrirAba);
+    });
+
+    const nav = el("avancado-abas");
+    nav.addEventListener("click", (evento) => {
+      const aba = evento.target.closest("[data-aba]");
+      if (aba) selecionarAba(aba.dataset.aba, true);
+    });
+    // Setas, Home e End entre as abas (padrão WAI-ARIA de tablist vertical).
+    nav.addEventListener("keydown", (evento) => {
+      const abas = Array.from(nav.querySelectorAll("[data-aba]"));
+      const atual = abas.findIndex((b) => b.dataset.aba === state.abaAvancada);
+      let novo = null;
+      if (evento.key === "ArrowDown" || evento.key === "ArrowRight") novo = (atual + 1) % abas.length;
+      else if (evento.key === "ArrowUp" || evento.key === "ArrowLeft") novo = (atual - 1 + abas.length) % abas.length;
+      else if (evento.key === "Home") novo = 0;
+      else if (evento.key === "End") novo = abas.length - 1;
+      if (novo == null || !abas.length) return;
+      evento.preventDefault();
+      selecionarAba(abas[novo].dataset.aba, true);
+    });
+
+    // Ao fechar, grava logo o que estiver pendente em vez de esperar o debounce.
+    el("dlg-avancado").addEventListener("close", () => {
+      if (state.pendente && state.nome) {
+        cancelarSalvamentoAgendado();
+        salvar(false);
+      }
+      renderResumoAvancado();
+      el("btn-avancado").focus();
+    });
+
+    // Mantém o estado de salvamento visível dentro do pop-up.
+    new MutationObserver(espelharEstado).observe(el("form-estado"), {
+      childList: true, characterData: true, subtree: true,
+      attributes: true, attributeFilter: ["class"],
+    });
+  }
+
+  function ligarEventos() {
+    el("lista-publicadas").addEventListener("click", (evento) => {
+      const b = evento.target.closest("button[data-nome]");
+      if (b) abrir(b.dataset.nome);
+    });
+
+    el("lista-rascunhos").addEventListener("click", (evento) => {
+      const b = evento.target.closest("button[data-nome]");
+      if (b) abrir(b.dataset.nome);
+    });
+
+    // Faixa de ações: adicionar etapa e ir para uma seção
+    el("faixa").addEventListener("click", (evento) => {
+      const add = evento.target.closest("[data-add-regra]");
+      if (add) {
+        adicionarRegra(add.dataset.addRegra);
+        return;
+      }
+      const ir = evento.target.closest("[data-ir-grupo]");
+      if (ir) irParaGrupo(ir.dataset.irGrupo);
+    });
+
+    // Etapas aplicadas: rola até a regra correspondente
+    el("etapas").addEventListener("click", (evento) => {
+      const item = evento.target.closest("[data-ir-regra]");
+      if (item) irParaRegra(Number(item.dataset.irRegra));
+    });
+
+    areas().forEach((area) => ligarEventosDaArea(area));
+    ligarEventosAvancado();
 
     el("btn-preview").addEventListener("click", previsualizar);
     el("btn-publicar").addEventListener("click", abrirPublicacao);
