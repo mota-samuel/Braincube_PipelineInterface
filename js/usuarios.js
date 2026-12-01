@@ -23,7 +23,12 @@ function pintar(usuarios) {
   alvo.innerHTML = usuarios.map((u) => {
     const proprio = eu && u.usuario === eu.usuario;
     const rotulo = proprio ? u.usuario + " (voce)" : u.usuario;
-    const acoes = [
+    const dev = u.papel === "desenvolvedor";
+    // Conta de desenvolvedor só muda pela linha de comando; o próprio pode
+    // trocar a senha.
+    const acoes = dev ? (proprio
+      ? '<button type="button" data-acao="senha" data-usuario="' + esc(u.usuario) + '">senha</button>'
+      : '<span class="meta" title="python -m src.usuarios">gerenciado no servidor</span>') : [
       '<button type="button" data-acao="senha" data-usuario="' + esc(u.usuario) + '">senha</button>',
 
       // data-papel alimenta o select do diálogo com o valor atual.
@@ -41,7 +46,7 @@ function pintar(usuarios) {
 
     return "<tr>" +
       "<td>" + esc(rotulo) + "</td>" +
-      '<td><span class="tag ' + (u.papel === "admin" ? "ok" : "nunca") + '">' +
+      '<td><span class="tag ' + (api.ehAdmin(u.papel) ? "ok" : "nunca") + '">' +
         esc(u.papel) + "</span></td>" +
       '<td><span class="tag ' + (u.ativo ? "ok" : "falha") + '">' +
         (u.ativo ? "ativo" : "inativo") + "</span></td>" +
@@ -199,7 +204,7 @@ async function iniciar() {
   document.getElementById("nome-usuario").textContent =
     eu.usuario + " (" + eu.papel + ")";
 
-  if (eu.papel !== "admin") {
+  if (!api.ehAdmin(eu.papel)) {
     document.getElementById("restrito").hidden = false;
     return;
   }

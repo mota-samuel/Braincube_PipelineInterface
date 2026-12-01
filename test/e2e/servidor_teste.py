@@ -75,6 +75,15 @@ def main() -> None:
     usuarios = RepositorioUsuarios(raiz / "usuarios.json")
     usuarios.criar("admin", "senha-admin-e2e", "admin")
     usuarios.criar("leitor", "senha-leitor-e2e", "usuario")
+    try:  # papel e tela de Configuração (back com o nível desenvolvedor)
+        from src.ambiente.aplicacao.servico import ServicoConfiguracao
+        from src.ambiente.infraestrutura.repositorio import RepositorioInstancia
+        usuarios.criar("dev", "senha-dev-e2e", "desenvolvedor")
+        configuracao = ServicoConfiguracao(RepositorioInstancia(raiz / "instancia"))
+        configuracao.migrar_se_preciso(settings, None)
+        extras = {"configuracao": configuracao, "settings": settings}
+    except ImportError:
+        extras = {}
     agenda = RepositorioAgenda(config / "schedule.yaml")
 
     editor = EditorFormulario(settings, config / "queries")
@@ -107,6 +116,7 @@ def main() -> None:
         executor=ExecutorManual(settings, agenda),
         consultas=lambda: consultas_disponiveis(config / "queries"),
         editor=editor,
+        **extras,
     )
     ServidorApi(rotas, Autenticador(usuarios, b"e2e-segredo-" * 3, 12), usuarios,
                 frontend=FRONT, host="127.0.0.1", porta=opcoes.porta, cookie_secure=False).iniciar()

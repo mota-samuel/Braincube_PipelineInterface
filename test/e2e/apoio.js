@@ -2,6 +2,7 @@ const { expect } = require("@playwright/test");
 
 const ADMIN = { usuario: "admin", senha: "senha-admin-e2e" };
 const LEITOR = { usuario: "leitor", senha: "senha-leitor-e2e" };
+const DEV = { usuario: "dev", senha: "senha-dev-e2e" };
 
 async function entrar(page, { usuario, senha } = ADMIN) {
   await page.goto("/login.html");
@@ -37,4 +38,4 @@ function vigiarErros(page) {
   return erros;
 }
 
-module.exports = { ADMIN, LEITOR, entrar, abrirConsulta, esperarSalvar, descartarRascunho, vigiarErros };
+module.exports = { ADMIN, LEITOR, DEV, entrar, abrirConsulta, esperarSalvar, descartarRascunho, vigiarErros };
