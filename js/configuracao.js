@@ -263,6 +263,13 @@
     });
   }
 
+  // O aviso de reinício fica num bloco com o botão "Reiniciar agora".
+  function textoReinicio(partes) {
+    const texto = partes.filter(Boolean).join(" ");
+    $("aviso-reinicio").textContent = texto;
+    $("aviso-reinicio-bloco").hidden = !texto;
+  }
+
   function montar() {
     const alvo = $("secoes");
     // Sem a seção servidor no back (processo sem settings.yaml), ela some.
@@ -270,12 +277,13 @@
     const servidor = visao.servidor || {};
     const pendentes = servidor.pendente_reinicio || [];
     const obsoletos = servidor.obsoletos || [];
-    aviso("aviso-reinicio", [
+    textoReinicio([
       pendentes.length ? "Aguardando reinício do serviço para valer: " + pendentes.join(", ") +
         ". Reinicie o run_scheduler_loop.bat (se a porta ou o endereço mudarem, o painel passa a abrir no novo endereço)." : "",
       obsoletos.length ? "O settings.yaml ainda tem " + obsoletos.join(", ") +
         ", que já não são lidos (ficam nas seções Braincube e Ambiente) e serão removidos ao salvar Servidor e pastas." : "",
-    ].filter(Boolean).join(" "));
+    ]);
+    $("btn-reiniciar").hidden = !pendentes.length;
     if (!document.getElementById("fusos")) {
       const lista = document.createElement("datalist");
       lista.id = "fusos";
@@ -434,6 +442,10 @@
     }
     $("conteudo").hidden = false;
     montar();
+    $("btn-reiniciar").addEventListener("click", async (evento) => {
+      evento.target.disabled = true;
+      if (!(await window.ReinicioServico.reiniciar())) evento.target.disabled = false;
+    });
   }
 
   iniciar();

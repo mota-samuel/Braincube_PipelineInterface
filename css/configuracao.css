@@ -12,6 +12,8 @@
   border-left: 3px solid var(--destaque); background: var(--aviso-fundo); color: var(--aviso-texto);
   border-radius: 8px; padding: 10px 12px; font-size: 13px; margin-bottom: 12px;
 }
+.cfg-aviso-acao { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px }
+.cfg-aviso-acao[hidden] { display: none }
 .cfg-aviso.erro { border-left-color: var(--erro); background: var(--erro-fundo); color: var(--erro-texto) }
 .cfg-aviso code { font-size: 12px }
 

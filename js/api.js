@@ -96,6 +96,11 @@ window.api = {
     testar: (dados) => chamar("/configuracao/testar", json(dados)),
   },
 
+  servico: {
+    estado: () => chamar("/servico"),
+    reiniciar: () => chamar("/servico/reiniciar", json({})),
+  },
+
   // Desenvolvedor tem tudo de admin (e mais a tela de Configuração).
   ehAdmin: (papel) => papel === "admin" || papel === "desenvolvedor",
 

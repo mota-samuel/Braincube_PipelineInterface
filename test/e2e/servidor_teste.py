@@ -101,6 +101,11 @@ def main() -> None:
         extras = {"configuracao": configuracao, "settings": settings}
     except ImportError:
         extras = {}
+    try:  # reinício pelo painel (aqui só responde; não há laço do serviço)
+        from src.interfaces.controle_servico import ControleServico
+        extras["controle"] = ControleServico(lambda: False)
+    except ImportError:
+        pass
     agenda = RepositorioAgenda(config / "schedule.yaml")
 
     editor = EditorFormulario(settings, config / "queries")
