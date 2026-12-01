@@ -35,6 +35,10 @@ test("tooltip aparece ao passar o mouse e ao focar pelo teclado", async ({ page 
   await comDados(page);
   await page.goto("/index.html");
   const coluna = page.locator(".graf-coluna").nth(3);
+  // Rola antes: o tooltip some ao rolar (de propósito), e o hover do
+  // Playwright rola e move o mouse no mesmo passo.
+  await coluna.scrollIntoViewIfNeeded();
+  await page.evaluate(() => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok))));
   await coluna.hover();
   await expect(page.locator("#tooltip")).toBeVisible();
   await expect(page.locator("#tooltip")).toContainText("Execuções");

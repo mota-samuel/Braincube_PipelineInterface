@@ -218,3 +218,33 @@ test("avisa quando o publicado mudou depois do rascunho e volta ao publicado", a
   await expect(page.locator("#form-estado")).toHaveText("versão publicada");
   await expect(page.locator("#aviso-rascunho")).toBeHidden();
 });
+
+test("executar fica só na faixa de opções; a pré-visualização mantém o limite de linhas", async ({ page }) => {
+  await abrirConsulta(page, "oee_mes_mb15");
+  await expect(page.locator(".preview-acoes button")).toHaveCount(0);
+  await expect(page.locator("#limite")).toBeVisible();
+  await expect(page.locator("#btn-faixa-executar")).toBeEnabled();
+});
+
+test("rodapé da pré-visualização mostra tamanho, tempo e processamento", async ({ page }) => {
+  // O servidor de teste não acessa o Braincube: a resposta do preview é simulada.
+  await page.route(/\/api\/v1\/queries\/oee_mes_mb15\/preview$/, (rota) => rota.fulfill({ json: {
+    colunas: ["Timestamp", "Linha", "Maquina", "OEE - Mensal"],
+    linhas: [["30/11/2026 23:59:00", "Linha J", "Embaladora", "72,1"]],
+    linhas_totais: 688, parcial: true, duracao_s: 2.8, estrutura: null,
+    metricas: { total_s: 2.6, cpu_s: 0.65, etapas_s: { braincube: 2.1, processamento: 0.4, gravacao: 0.1 },
+      bytes_recebidos: 1258291, registros_origem: 16, linhas: 688, colunas: 4, memoria_bytes: 215040, csv_bytes: 46080 },
+  } }));
+  await abrirConsulta(page, "oee_mes_mb15");
+  await expect(page.locator("#preview-metricas")).toBeHidden();
+  await page.click("#btn-faixa-executar");
+  const rodape = page.locator("#preview-metricas");
+  await expect(rodape).toBeVisible();
+  await expect(rodape).toContainText("688 linhas × 4 colunas");
+  await expect(rodape).toContainText("1,2 MB recebidos do Braincube");
+  await expect(rodape).toContainText("Braincube 2,1 s");
+  await expect(rodape).toContainText("CPU 650 ms");
+  await expect(page.locator("#preview-tabela td").first()).toHaveText("30/11/2026 23:59:00");
+  await expect(page.locator("#btn-faixa-executar")).toBeEnabled();
+  await descartarRascunho(page, "oee_mes_mb15");
+});

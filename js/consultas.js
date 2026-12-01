@@ -1182,6 +1182,7 @@
       el("estrutura").innerHTML = "";
       el("preview-info").textContent = "";
       el("preview-tabela").innerHTML = "";
+      mostrarMetricas(null);
     } catch (erro) {
       mostrarErroGeral("Não foi possível abrir " + nome + ": " + erro.message);
     }
@@ -1205,11 +1206,13 @@
       return;
     }
 
-    const botao = el("btn-preview");
+    // Executar fica só na faixa de opções; enquanto roda, o botão avisa.
+    const botao = el("btn-faixa-executar");
+    const rotulo = botao.querySelector("span");
     botao.disabled = true;
-    botao.textContent = "executando…";
-    el("btn-faixa-executar").disabled = true;
+    rotulo.textContent = "Executando…";
     el("preview-info").textContent = "executando, isso pode demorar…";
+    mostrarMetricas(null);
 
     try {
       const atual = await req("GET", "/queries/" + encodeURIComponent(state.nome));
@@ -1226,10 +1229,16 @@
       el("preview-tabela").innerHTML = '<p class="vazio">' + esc(erro.message) + "</p>";
       el("preview-info").textContent = "";
     } finally {
-      botao.disabled = false;
-      botao.textContent = "Executar";
-      el("btn-faixa-executar").disabled = !state.nome;
+      rotulo.textContent = "Executar";
+      botao.disabled = !state.nome;
     }
+  }
+
+  function mostrarMetricas(metricas, duracao) {
+    const rodape = el("preview-metricas");
+    const html = metricas && window.MetricasPreview ? window.MetricasPreview.montar(metricas, duracao) : "";
+    rodape.innerHTML = html;
+    rodape.hidden = !html;
   }
 
   function renderPreview(dados) {
@@ -1238,6 +1247,7 @@
 
     el("preview-info").textContent = dados.linhas_totais + " linha(s) · " +
       dados.duracao_s + "s" + (dados.parcial ? " · exibindo " + linhas.length : "");
+    mostrarMetricas(dados.metricas, dados.duracao_s);
 
     if (!colunas.length) {
       el("preview-tabela").innerHTML = '<p class="vazio">A consulta não retornou colunas.</p>';
@@ -1445,6 +1455,7 @@
       el("btn-descartar").disabled = true;
       el("estrutura").innerHTML = "";
       el("preview-tabela").innerHTML = "";
+      mostrarMetricas(null);
       el("preview-info").textContent = "";
       marcarPendente(false);
       renderFaixa();
@@ -1703,7 +1714,6 @@
     areas().forEach((area) => ligarEventosDaArea(area));
     ligarEventosAvancado();
 
-    el("btn-preview").addEventListener("click", previsualizar);
     el("btn-faixa-executar").addEventListener("click", previsualizar);
     el("btn-recolher-faixa").addEventListener("click", () =>
       aplicarFaixaRecolhida(!el("faixa").classList.contains("recolhida")));

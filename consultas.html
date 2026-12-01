@@ -116,11 +116,11 @@
         <h2>Pré-visualização</h2>
         <div class="preview-acoes">
           <label class="fraco">linhas <input id="limite" type="number" min="1" max="500" value="50"></label>
-          <button type="button" id="btn-preview" class="botao-secundario">Executar</button>
         </div>
       </div>
       <div id="preview-info" class="fraco"></div>
       <div id="preview-tabela" class="tabela-scroll"></div>
+      <footer id="preview-metricas" class="preview-metricas" aria-label="Tamanho, tempo e processamento da execução" hidden></footer>
     </section>
 
     <aside class="col-direita" aria-label="Propriedades, etapas e ajuda">
@@ -262,6 +262,7 @@
 <script src="js/api.js"></script>
 <script src="js/menu.js"></script>
 <script src="js/filtro-visual.js"></script>
+<script src="js/metricas-preview.js"></script>
 <script src="js/definicoes-visual.js"></script>
 <script src="js/consultas.js"></script>
 </body>
