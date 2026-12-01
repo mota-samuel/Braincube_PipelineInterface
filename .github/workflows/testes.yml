@@ -17,7 +17,9 @@ jobs:
 
   ponta-a-ponta:
     # Navegador de verdade contra a API real do back (repositório público).
-    runs-on: ubuntu-latest
+    # Ubuntu fixo: o ubuntu-latest trocou para 26.04 e as dependências do
+    # navegador do Playwright falharam ao instalar.
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
@@ -32,6 +34,7 @@ jobs:
         with:
           node-version: "22"
       - run: npm ci || npm install
+      - run: sudo apt-get update
       - run: npx playwright install --with-deps chromium
       - name: Playwright
         env:
