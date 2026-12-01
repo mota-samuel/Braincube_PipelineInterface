@@ -10,118 +10,196 @@
   <link rel="stylesheet" href="css/estilo.css">
   <link rel="stylesheet" href="css/menu.css">
   <link rel="stylesheet" href="css/pagina.css">
+  <link rel="stylesheet" href="css/painel.css">
 </head>
-<body>
+<body class="tela-painel">
 
-<main class="conteudo">
+<main class="conteudo painel">
 
-  <header>
-    <img id="logo-empresa" alt="empresa" hidden>
-    <div id="cabecalho">
-      <h1>Braincube ETL</h1>
-      <span id="agora"></span>
-      <span id="offline">sem resposta do scheduler</span>
+  <header class="painel-topo">
+    <div class="painel-titulo">
+      <h1>Painel</h1>
+      <p class="painel-sub">
+        <span id="status-conexao" class="conexao" data-estado="carregando">conectando…</span>
+        <span id="agora" class="meta"></span>
+      </p>
     </div>
-    <div id="usuario">
-      <span id="nome-usuario"></span>
-      <button type="button" id="sair">Sair</button>
+    <div class="painel-filtros">
+      <label class="filtro">Dia
+        <select id="filtro-data" aria-label="Dia de referência"></select>
+      </label>
+      <div class="painel-logos">
+        <img id="logo-empresa" alt="Logo da empresa" hidden>
+        <img id="logo-grupo" alt="Logo da equipe" hidden>
+      </div>
     </div>
-    <img id="logo-grupo" alt="grupo" hidden>
   </header>
 
-  <h2>
-    Desempenho
-    <select id="filtro-data" aria-label="Dia de referência"></select>
-  </h2>
-
-  <div class="desempenho">
-    <div class="desempenho-topo">
-      <span class="titulo">Resumo geral do dia</span>
-      <span class="nota" id="nota-dia"></span>
+  <!-- Execução em andamento (ou o próximo job, quando está ocioso) -->
+  <section class="cartao-vivo" id="vivo" aria-live="polite">
+    <div class="vivo-cabecalho">
+      <span class="vivo-indicador" id="vivo-indicador"></span>
+      <strong id="vivo-titulo">Carregando…</strong>
+      <span class="meta" id="vivo-detalhe"></span>
     </div>
+    <div class="vivo-barra" id="vivo-barra" hidden><i id="progresso"></i></div>
+    <div class="vivo-consultas" id="consultas"></div>
+  </section>
 
-    <div class="kpis">
-      <div class="kpi total">
-        <div class="rotulo">Total de execuções</div>
-        <div class="valor" id="kpi-total">0</div>
-        <div class="pct" id="kpi-total-pct">sem registros</div>
-        <div class="mini"><i id="barra-total"></i></div>
+  <!-- Indicadores do dia selecionado -->
+  <section class="indicadores" aria-label="Indicadores do dia">
+    <article class="indicador">
+      <h2 class="indicador-rotulo">Execuções</h2>
+      <div class="indicador-valor" id="kpi-total">–</div>
+      <div class="indicador-nota" id="kpi-total-nota">&nbsp;</div>
+      <div class="indicador-spark" id="kpi-total-spark"></div>
+    </article>
+    <article class="indicador">
+      <h2 class="indicador-rotulo">Taxa de sucesso</h2>
+      <div class="indicador-valor" id="kpi-taxa">–</div>
+      <div class="indicador-nota" id="kpi-taxa-nota">&nbsp;</div>
+      <div id="kpi-taxa-barra"></div>
+    </article>
+    <article class="indicador">
+      <h2 class="indicador-rotulo">Falhas</h2>
+      <div class="indicador-valor" id="kpi-falha">–</div>
+      <div class="indicador-nota" id="kpi-falha-nota">&nbsp;</div>
+    </article>
+    <article class="indicador">
+      <h2 class="indicador-rotulo">Duração média</h2>
+      <div class="indicador-valor" id="kpi-duracao">–</div>
+      <div class="indicador-nota" id="kpi-duracao-nota">&nbsp;</div>
+    </article>
+    <article class="indicador">
+      <h2 class="indicador-rotulo">Linhas extraídas</h2>
+      <div class="indicador-valor" id="kpi-linhas">–</div>
+      <div class="indicador-nota" id="kpi-linhas-nota">&nbsp;</div>
+    </article>
+  </section>
+
+  <!-- Gráficos -->
+  <section class="graficos-grade">
+    <article class="bloco bloco-largo">
+      <header class="bloco-topo">
+        <div>
+          <h2>Execuções por dia</h2>
+          <p class="bloco-sub">Últimos 14 dias com registro · clique numa coluna para ver o dia</p>
+        </div>
+        <ul class="legenda" aria-label="Legenda">
+          <li><i class="chave ok"></i>OK</li>
+          <li><i class="chave falha"></i>Falha</li>
+        </ul>
+      </header>
+      <div class="grafico-area" id="graf-serie"></div>
+    </article>
+
+    <article class="bloco">
+      <header class="bloco-topo">
+        <div>
+          <h2>Linha do tempo</h2>
+          <p class="bloco-sub" id="sub-linha">Execuções do dia por job</p>
+        </div>
+        <ul class="legenda" aria-label="Legenda">
+          <li><i class="chave-ponto ok"></i>OK</li>
+          <li><i class="chave-x">×</i>Falha</li>
+        </ul>
+      </header>
+      <div class="grafico-area" id="graf-linha"></div>
+    </article>
+
+    <article class="bloco">
+      <header class="bloco-topo">
+        <div>
+          <h2>Duração por job</h2>
+          <p class="bloco-sub" id="sub-duracao">Média do dia; traço do mínimo ao máximo</p>
+        </div>
+      </header>
+      <div class="grafico-area" id="graf-duracao"></div>
+    </article>
+  </section>
+
+  <!-- Jobs -->
+  <section class="bloco">
+    <header class="bloco-topo">
+      <div>
+        <h2>Jobs</h2>
+        <p class="bloco-sub">Situação atual e próxima execução</p>
       </div>
-      <div class="kpi ok">
-        <div class="rotulo">OK</div>
-        <div class="valor" id="kpi-ok">0</div>
-        <div class="pct" id="kpi-ok-pct">0%</div>
-        <div class="mini"><i id="barra-ok"></i></div>
-      </div>
-      <div class="kpi falha">
-        <div class="rotulo">Falhas</div>
-        <div class="valor" id="kpi-falha">0</div>
-        <div class="pct" id="kpi-falha-pct">0%</div>
-        <div class="mini"><i id="barra-falha"></i></div>
-      </div>
+      <span class="meta" id="jobs-resumo"></span>
+    </header>
+    <div class="tabela-rolagem">
+      <table class="tabela-painel">
+        <thead>
+          <tr>
+            <th scope="col">Job</th>
+            <th scope="col">Situação</th>
+            <th scope="col">Última execução</th>
+            <th scope="col" class="num">Duração</th>
+            <th scope="col">Próxima</th>
+            <th scope="col" class="num">Consultas</th>
+          </tr>
+        </thead>
+        <tbody id="jobs"></tbody>
+      </table>
     </div>
+  </section>
 
-    <div class="jobs-grade" id="jobs-cards"></div>
-  </div>
-
-  <h2>Gráficos</h2>
-
-  <div class="graficos">
-    <div class="grafico">
-      <h3>Execuções por dia</h3>
-      <div class="sub">últimos 14 dias com registro</div>
-      <div id="graf-serie"></div>
-      <div class="legenda">
-        <span><i style="background:var(--ok)"></i>OK</span>
-        <span><i style="background:var(--erro)"></i>Falhas</span>
+  <section class="graficos-grade">
+    <!-- Execuções do dia (também é a visão em tabela dos gráficos) -->
+    <article class="bloco">
+      <header class="bloco-topo">
+        <div>
+          <h2>Execuções do dia</h2>
+          <p class="bloco-sub" id="sub-execucoes">Mais recentes primeiro</p>
+        </div>
+        <div class="segmento" role="group" aria-label="Filtrar execuções">
+          <button type="button" data-status="" aria-pressed="true">Todas</button>
+          <button type="button" data-status="ok" aria-pressed="false">OK</button>
+          <button type="button" data-status="falha" aria-pressed="false">Falhas</button>
+        </div>
+      </header>
+      <div class="tabela-rolagem altura-limitada">
+        <table class="tabela-painel">
+          <thead>
+            <tr>
+              <th scope="col">Hora</th>
+              <th scope="col">Job</th>
+              <th scope="col">Status</th>
+              <th scope="col" class="num">Duração</th>
+              <th scope="col" class="num">Linhas</th>
+            </tr>
+          </thead>
+          <tbody id="execucoes"></tbody>
+        </table>
       </div>
-    </div>
+    </article>
 
-    <div class="grafico">
-      <h3>Duração média por job</h3>
-      <div class="sub" id="sub-duracao">do dia selecionado</div>
-      <div id="graf-duracao"></div>
-      <div class="legenda">
-        <span><i style="background:var(--vazio)"></i>duração média</span>
-        <span><i style="background:var(--neutro)"></i>min / max</span>
-      </div>
-    </div>
-  </div>
-
-  <div class="barra"><i id="progresso"></i></div>
-  <div id="resumo"></div>
-
-  <h2>Consultas em execução</h2>
-  <div id="consultas" class="grade"></div>
-
-  <h2>Jobs</h2>
-  <table>
-    <thead>
-      <tr>
-        <th scope="col">Job</th>
-        <th scope="col">Situação</th>
-        <th scope="col">Último</th>
-        <th scope="col">Duração</th>
-        <th scope="col">Próxima</th>
-        <th scope="col">Consultas</th>
-      </tr>
-    </thead>
-    <tbody id="jobs"></tbody>
-  </table>
-
-  <h2>
-    Eventos
-    <select id="filtro-nivel" aria-label="Nível do evento">
-      <option value="">Todos os tipos</option>
-    </select>
-  </h2>
-  <div id="eventos"></div>
+    <!-- Eventos do log -->
+    <article class="bloco">
+      <header class="bloco-topo">
+        <div>
+          <h2>Eventos</h2>
+          <p class="bloco-sub" id="sub-eventos">Log do dia</p>
+        </div>
+        <div class="eventos-filtros">
+          <input type="search" id="busca-evento" placeholder="Buscar no log" aria-label="Buscar no log">
+          <select id="filtro-nivel" aria-label="Nível do evento">
+            <option value="">Todos os níveis</option>
+          </select>
+        </div>
+      </header>
+      <div id="eventos" class="eventos"></div>
+    </article>
+  </section>
 
 </main>
+
+<div id="tooltip" class="tooltip" role="tooltip" hidden></div>
 
 <script src="config.js"></script>
 <script src="js/api.js"></script>
 <script src="js/menu.js"></script>
+<script src="js/graficos.js"></script>
 <script src="js/app.js"></script>
 
 </body>

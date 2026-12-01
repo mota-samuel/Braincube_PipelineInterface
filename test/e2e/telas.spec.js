@@ -6,7 +6,8 @@ test.beforeEach(async ({ page }) => entrar(page));
 test("painel carrega sem erros", async ({ page }) => {
   const erros = vigiarErros(page);
   await page.goto("/index.html");
-  await expect(page.locator(".kpi")).toHaveCount(3);
+  await expect(page.locator(".indicador")).toHaveCount(5);
+  await expect(page.locator("#status-conexao")).toHaveText("Scheduler ativo");
   expect(erros).toEqual([]);
 });
 
