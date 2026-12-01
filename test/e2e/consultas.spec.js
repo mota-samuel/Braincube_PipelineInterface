@@ -186,3 +186,35 @@ test("definitions: passar do arquivo para a lista, buscar, marcar e remover", as
   await page.click("#btn-avancado-ok");
   await descartarRascunho(page, nome);
 });
+
+test("avisa quando o publicado mudou depois do rascunho e volta ao publicado", async ({ page }) => {
+  const nome = "oee_mes_mb15";
+  // Cria um rascunho de verdade e simula, na resposta do formulário, que o
+  // YAML publicado foi alterado por fora (git pull) depois dele.
+  const form = await (await page.request.get(`/api/v1/queries/${nome}/form`)).json();
+  const salvo = await page.request.put(`/api/v1/queries/${nome}/form`, {
+    data: { valores: form.valores, regras: form.regras, filtro: form.filtro },
+  });
+  expect(salvo.ok()).toBe(true);
+  await page.route(new RegExp(`/api/v1/queries/${nome}/form$`), async (rota) => {
+    if (rota.request().method() !== "GET") return rota.continue();
+    const resposta = await rota.fetch();
+    const dados = await resposta.json();
+    if (dados.tem_rascunho) {
+      dados.rascunho_desatualizado = {
+        desatualizado: true, publicado_alterado_em: "2026-12-01T09:00:00", rascunho_criado_em: "2026-11-20T10:00:00",
+      };
+    }
+    await rota.fulfill({ response: resposta, json: dados });
+  });
+
+  await page.goto("/consultas.html");
+  await page.click(`#lista-publicadas button[data-nome="${nome}"]`);
+  await expect(page.locator("#aviso-rascunho")).toBeVisible();
+  await expect(page.locator("#aviso-rascunho")).toContainText("A versão publicada desta consulta mudou");
+
+  page.once("dialog", (d) => d.accept());
+  await page.click("#btn-usar-publicado");
+  await expect(page.locator("#form-estado")).toHaveText("versão publicada");
+  await expect(page.locator("#aviso-rascunho")).toBeHidden();
+});

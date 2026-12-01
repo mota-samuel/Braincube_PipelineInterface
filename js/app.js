@@ -238,17 +238,26 @@
 
   const largura = (id) => Math.max(260, Math.floor($(id).clientWidth));
 
+  // Só troca o SVG quando ele muda: a atualização periódica redesenhava
+  // tudo e tirava o foco do teclado (e o tooltip) da marca selecionada.
+  function pintarSe(id, html) {
+    const alvo = $(id);
+    if (alvo.dataset.html === html) return;
+    alvo.dataset.html = html;
+    alvo.innerHTML = html;
+  }
+
   function pintarSerie() {
     if (!estado.serie) return;
-    $("graf-serie").innerHTML = G.colunasPorDia(estado.serie.dias, {
+    pintarSe("graf-serie", G.colunasPorDia(estado.serie.dias, {
       largura: largura("graf-serie"), selecionado: estado.dia || (estado.historico && estado.historico.data),
-    });
+    }));
   }
 
   function pintarLinhaDoTempo() {
     if (!estado.historico) return;
     $("sub-linha").textContent = "Execuções de " + dataBr(estado.historico.data) + " por job";
-    $("graf-linha").innerHTML = G.linhaDoTempo(estado.historico.registros, { largura: largura("graf-linha") });
+    pintarSe("graf-linha", G.linhaDoTempo(estado.historico.registros, { largura: largura("graf-linha") }));
   }
 
   function pintarDuracao() {
@@ -256,7 +265,7 @@
     const d = estado.duracoes;
     $("sub-duracao").textContent = (d.data ? "Média de " + dataBr(d.data) : "Média de todo o histórico") +
       "; traço do mínimo ao máximo";
-    $("graf-duracao").innerHTML = G.duracaoPorJob(d.jobs, { largura: largura("graf-duracao") });
+    pintarSe("graf-duracao", G.duracaoPorJob(d.jobs, { largura: largura("graf-duracao") }));
   }
 
   function pintarGraficos() {
