@@ -253,6 +253,9 @@ textarea:focus-visible{
 
 /* Avisos e diálogos */
 .aviso{border-left:3px solid var(--destaque);background:var(--aviso-fundo);color:var(--aviso-texto);border-radius:6px;padding:8px 10px;font-size:12px;margin-bottom:10px}
+.aviso-rascunho{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;border-left-color:var(--erro);background:var(--erro-fundo);color:var(--erro-texto)}
+.aviso-rascunho[hidden]{display:none}
+.aviso-acoes{display:inline-flex;gap:6px;flex-wrap:wrap}
 .aviso.erro{border-left-color:var(--erro);background:var(--erro-fundo);color:var(--erro-texto)}
 
 .dlg{border:1px solid var(--borda);border-radius:12px;padding:0;background:var(--painel);color:var(--texto);width:min(560px,92vw)}

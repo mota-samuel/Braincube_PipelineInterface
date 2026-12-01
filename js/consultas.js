@@ -1164,6 +1164,8 @@
       el("btn-duplicar").disabled = false;
       marcarPendente(false);
 
+      mostrarAvisoRascunho(dados.rascunho_desatualizado);
+
       const caixa = el("aviso");
       if (dados.aviso_filtro) {
         caixa.hidden = false;
@@ -1317,9 +1319,28 @@
     }
   }
 
-  async function descartar() {
+  /* Rascunho criado a partir de uma versão publicada que mudou depois
+   * (git pull, edição manual do YAML): a tela abre o rascunho, então sem
+   * este aviso a correção publicada ficava escondida, e a pré-visualização
+   * executava a versão velha. */
+  function mostrarAvisoRascunho(info) {
+    const caixa = el("aviso-rascunho");
+    if (!info || !info.desatualizado) {
+      caixa.hidden = true;
+      return;
+    }
+    const quando = (iso) => (iso ? new Date(iso).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }) : "?");
+    el("aviso-rascunho-texto").textContent =
+      "A versão publicada desta consulta mudou em " + quando(info.publicado_alterado_em) +
+      ", depois que este rascunho foi criado (" + quando(info.rascunho_criado_em) + "). " +
+      "A tela e a pré-visualização estão usando o rascunho, sem essa mudança. " +
+      "Para manter suas edições, use Publicar (ele mostra as diferenças antes de confirmar).";
+    caixa.hidden = false;
+  }
+
+  async function descartar(evento, { semConfirmar = false } = {}) {
     if (!state.nome) return;
-    if (!window.confirm('Descartar o rascunho de "' + state.nome + '"?')) return;
+    if (!semConfirmar && !window.confirm('Descartar o rascunho de "' + state.nome + '"?')) return;
 
     const nome = state.nome;
     cancelarSalvamentoAgendado();
@@ -1688,6 +1709,11 @@
       aplicarFaixaRecolhida(!el("faixa").classList.contains("recolhida")));
     el("btn-publicar").addEventListener("click", abrirPublicacao);
     el("btn-descartar").addEventListener("click", descartar);
+    el("btn-usar-publicado").addEventListener("click", () => {
+      if (window.confirm('Descartar o rascunho de "' + state.nome + '" e abrir a versão publicada?')) {
+        descartar(null, { semConfirmar: true });
+      }
+    });
     el("btn-excluir").addEventListener("click", excluir);
     el("btn-duplicar").addEventListener("click", abrirDuplicar);
     el("form-duplicar").addEventListener("submit", duplicar);
