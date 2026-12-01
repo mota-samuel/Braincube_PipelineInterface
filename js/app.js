@@ -457,6 +457,7 @@
       return;  // 401: api.js já mandou para o login
     }
     iniciarLogos();
+    window.ReinicioServico.ligar($("btn-reiniciar"));
     await carregarEstado();
     await carregarHistorico();
     await Promise.all([carregarSerie(), carregarDuracoes(), carregarEventos()]);
