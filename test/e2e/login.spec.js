@@ -6,7 +6,7 @@ test("senha errada mostra o aviso e não entra", async ({ page }) => {
   await page.fill("input[name=usuario]", ADMIN.usuario);
   await page.fill("input[name=senha]", "errada");
   await page.click("#botao");
-  await expect(page.locator("#aviso")).toContainText("invalidos");
+  await expect(page.locator("#aviso")).toContainText(/inv[aá]lidos/);
   await expect(page).toHaveURL(/login\.html$/);
   await expect(page.locator("#botao")).toBeEnabled();
 });
