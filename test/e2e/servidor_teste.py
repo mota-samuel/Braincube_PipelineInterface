@@ -30,7 +30,8 @@ def achar_back(informado: str | None) -> Path:
     candidatos = [informado, os.environ.get("BACK_DIR"),
                   FRONT.parent / "BrainCube_ETL", FRONT.parent / "BraincubeETL_TableCSV"]
     for candidato in candidatos:
-        if candidato and (Path(candidato) / "src" / "api.py").exists():
+        if candidato and ((Path(candidato) / "src" / "bootstrap.py").exists()
+                          or (Path(candidato) / "src" / "api.py").exists()):
             return Path(candidato).resolve()
     sys.exit("back não encontrado: use --back ou BACK_DIR")
 
@@ -45,12 +46,22 @@ def main() -> None:
     sys.path.insert(0, str(back))
     os.environ.setdefault("BRAINCUBE_API_KEY", "e2e")
 
-    from src.agenda import ExecutorManual, RepositorioAgenda, consultas_disponiveis
-    from src.api import Rotas, ServidorApi
-    from src.auth import Autenticador
-    from src.config import Settings
-    from src.consultas_form import EditorFormulario
-    from src.usuarios import RepositorioUsuarios
+    try:  # back organizado por contexto (DDD)
+        from src.agendamento.aplicacao.execucao_manual import ExecutorManual
+        from src.agendamento.infraestrutura.repositorio_agenda import RepositorioAgenda, consultas_disponiveis
+        from src.compartilhado.configuracao import Settings
+        from src.consultas.aplicacao.formulario import EditorFormulario
+        from src.consultas.infraestrutura.catalogo_local import catalogo_variaveis
+        from src.identidade.aplicacao.autenticacao import Autenticador
+        from src.identidade.infraestrutura.repositorio_usuarios import RepositorioUsuarios
+        from src.interfaces.http.servidor import Rotas, ServidorApi
+    except ImportError:  # layout antigo, módulos soltos em src/
+        from src.agenda import ExecutorManual, RepositorioAgenda, consultas_disponiveis
+        from src.api import Rotas, ServidorApi
+        from src.auth import Autenticador
+        from src.config import Settings
+        from src.consultas_form import EditorFormulario, catalogo_variaveis
+        from src.usuarios import RepositorioUsuarios
 
     raiz = Path(tempfile.mkdtemp(prefix="etl-e2e-"))
     config = raiz / "config"
@@ -75,7 +86,6 @@ def main() -> None:
             pass
 
         def variables_summary(self, data_source, numero):
-            from src.consultas_form import catalogo_variaveis
             itens = [{"bcId": int(v["uuid"].split("/d")[1]), "standard": v["nome"]}
                      for v in catalogo_variaveis(config / "inputs") if v["uuid"].startswith(data_source + "/")]
             return itens + [{"bcId": 999001, "standard": "Variável de teste – Pressão"},
