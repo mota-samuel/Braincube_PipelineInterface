@@ -29,6 +29,9 @@
   }
 
   function resolverBase() {
+    // config.js é a fonte única do endereço da API; "" (mesmo endereço da
+    // página) é um valor válido e não pode cair no palpite da porta 8765.
+    if (typeof window.ETL_API === "string") return window.ETL_API.trim().replace(/\/+$/, "");
     const candidatos = [
       window.ETL_API,
       window.API_BASE, window.API_URL,
