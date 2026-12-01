@@ -17,3 +17,10 @@ test("configurações avançadas abrem no celular", async ({ page }) => {
   await expect(page.locator("#dlg-avancado")).toBeVisible();
   await expect(page.locator(".fv-cond").first()).toBeVisible();
 });
+
+test("painel cabe na largura do celular", async ({ page }) => {
+  await entrar(page);
+  await page.goto("/index.html");
+  await expect(page.locator(".indicador")).toHaveCount(5);
+  expect(await semRolagemLateral(page)).toBe(true);
+});

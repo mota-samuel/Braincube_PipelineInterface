@@ -1,379 +1,462 @@
-/* ── utilidades ────────────────────────────────────────────────── */
+/* Painel: indicadores do dia, execução ao vivo, gráficos, jobs e eventos.
+ *
+ * Os gráficos vêm de js/graficos.js (SVG gerado por funções puras). Aqui
+ * ficam a busca dos dados, o filtro de dia (que vale para tudo abaixo dele),
+ * o tooltip e a atualização periódica. */
+(function () {
+  "use strict";
 
-const esc = (valor) => String(valor === null || valor === undefined ? "" : valor)
-  .replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const G = window.Graficos;
+  const $ = (id) => document.getElementById(id);
 
-const num = (valor) => (valor === null || valor === undefined
-  ? "-"
-  : Number(valor).toLocaleString("pt-BR"));
+  /* ── utilidades ──────────────────────────────────────────────── */
 
-const fmtPct = (valor) => {
-  const n = Number(valor) || 0;
-  return (Number.isInteger(n) ? n : n.toFixed(1)).toString().replace(".", ",") + "%";
-};
+  const esc = (v) => String(v == null ? "" : v)
+    .replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const num = (v) => (v == null ? "–" : Number(v).toLocaleString("pt-BR"));
+  const pct = (v) => (Math.round((Number(v) || 0) * 10) / 10).toLocaleString("pt-BR") + "%";
+  const dataBr = (iso) => (iso ? iso.split("-").reverse().join("/") : "");
+  const compacto = (v) => {
+    const n = Number(v) || 0;
+    if (n >= 1e6) return (n / 1e6).toLocaleString("pt-BR", { maximumFractionDigits: 1 }) + " mi";
+    if (n >= 1e4) return (n / 1e3).toLocaleString("pt-BR", { maximumFractionDigits: 1 }) + " mil";
+    return n.toLocaleString("pt-BR");
+  };
+  const ICONE = { ok: "✓", falha: "✕", erro: "✕", executando: "●", nunca: "–" };
+  const ROTULO = { ok: "OK", falha: "Falha", erro: "Falha", executando: "Executando", nunca: "Nunca executou" };
+  const status = (s) => '<span class="status ' + esc(s) + '"><span class="ico" aria-hidden="true">' +
+    esc(ICONE[s] || "•") + "</span>" + esc(ROTULO[s] || s || "-") + "</span>";
 
-function dur(segundos) {
-  if (segundos === null || segundos === undefined) return "-";
-  const s = Number(segundos);
-  if (Number.isNaN(s)) return "-";
-  if (s < 60) return s.toFixed(1).replace(".", ",") + "s";
-  const minutos = Math.floor(s / 60);
-  const resto = Math.round(s % 60);
-  if (minutos < 60) return minutos + "min " + resto + "s";
-  return Math.floor(minutos / 60) + "h " + (minutos % 60) + "min";
-}
+  /* ── estado local ────────────────────────────────────────────── */
 
-const dataBr = (iso) => (iso ? iso.split("-").reverse().join("/") : "");
+  const estado = {
+    dia: "",
+    nivel: "",
+    busca: "",
+    filtroStatus: "",
+    datas: [],
+    serie: null,
+    historico: null,
+    duracoes: null,
+    eventos: null,
+    ultimoEstadoJson: "",
+  };
 
-/* ── estado local ──────────────────────────────────────────────── */
+  /* ── tooltip (mouse e teclado) ───────────────────────────────── */
 
-let dataAtual = "";
-let nivelAtual = "";
-let niveisCarregados = false;
+  const tooltip = $("tooltip");
 
-/* ── sessão ────────────────────────────────────────────────────── */
+  function mostrarTooltip(alvo, x, y) {
+    const linhas = (alvo.getAttribute("data-tip") || "").split("\n");
+    tooltip.replaceChildren();
+    const titulo = document.createElement("div");
+    titulo.className = "tt-titulo";
+    titulo.textContent = linhas[0];
+    tooltip.appendChild(titulo);
+    linhas.slice(1).forEach((linha) => {
+      const [rotulo, valor] = linha.split("|");
+      const div = document.createElement("div");
+      div.className = "tt-linha";
+      const s = document.createElement("span");
+      s.textContent = rotulo;
+      const b = document.createElement("b");
+      b.textContent = valor == null ? "" : valor;
+      div.append(s, b);
+      tooltip.appendChild(div);
+    });
+    tooltip.hidden = false;
+    posicionar(x, y);
+  }
 
-async function iniciarSessao() {
-  const sessao = await api.sessao();
-  document.getElementById("nome-usuario").textContent = sessao.usuario || "";
+  function posicionar(x, y) {
+    const r = tooltip.getBoundingClientRect();
+    let left = x + 14, top = y + 14;
+    if (left + r.width > window.innerWidth - 8) left = x - r.width - 14;
+    if (top + r.height > window.innerHeight - 8) top = y - r.height - 14;
+    tooltip.style.left = Math.max(8, left) + "px";
+    tooltip.style.top = Math.max(8, top) + "px";
+  }
 
-  const empresa = document.getElementById("logo-empresa");
-  const grupo = document.getElementById("logo-grupo");
-  empresa.src = api.logoEmpresa();
-  grupo.src = api.logoGrupo();
-  empresa.hidden = false;
-  grupo.hidden = false;
-  [empresa, grupo].forEach((img) => {
-    img.addEventListener("error", () => { img.hidden = true; }, { once: true });
+  document.addEventListener("pointermove", (e) => {
+    const alvo = e.target.closest && e.target.closest("[data-tip]");
+    if (!alvo) { tooltip.hidden = true; return; }
+    mostrarTooltip(alvo, e.clientX, e.clientY);
   });
-}
+  document.addEventListener("focusin", (e) => {
+    const alvo = e.target.closest && e.target.closest("[data-tip]");
+    if (!alvo) return;
+    const r = alvo.getBoundingClientRect();
+    mostrarTooltip(alvo, r.left + r.width / 2, r.top);
+  });
+  document.addEventListener("focusout", () => { tooltip.hidden = true; });
+  window.addEventListener("scroll", () => { tooltip.hidden = true; }, { passive: true });
 
-document.getElementById("sair").addEventListener("click", async () => {
-  try { await api.sair(); } catch (_) { /* sessão já expirada */ }
-  location.href = "login.html";
-});
+  /* ── conexão ─────────────────────────────────────────────────── */
 
-/* ── filtros ───────────────────────────────────────────────────── */
-
-function preencherDatas(datas) {
-  const sel = document.getElementById("filtro-data");
-  if (!Array.isArray(datas) || !datas.length) return;
-
-  const anterior = sel.value || dataAtual;
-  sel.innerHTML = datas
-    .map((d) => '<option value="' + esc(d) + '">' + esc(dataBr(d)) + "</option>")
-    .join("");
-
-  const alvo = anterior && datas.includes(anterior) ? anterior : datas[0];
-  sel.value = alvo;
-  dataAtual = alvo;
-}
-
-function preencherNiveis(niveis) {
-  if (niveisCarregados || !Array.isArray(niveis)) return;
-  const sel = document.getElementById("filtro-nivel");
-  sel.innerHTML += niveis
-    .map((n) => '<option value="' + esc(n) + '">' + esc(n) + "</option>")
-    .join("");
-  niveisCarregados = true;
-}
-
-document.getElementById("filtro-data").addEventListener("change", (evento) => {
-  dataAtual = evento.target.value;
-  carregarHistorico();
-  carregarDuracoes();
-  carregarEventos();
-});
-
-document.getElementById("filtro-nivel").addEventListener("change", (evento) => {
-  nivelAtual = evento.target.value;
-  carregarEventos();
-});
-
-/* ── estado ao vivo ────────────────────────────────────────────── */
-
-function pintarEstado(dados) {
-  document.getElementById("agora").textContent = dados.agora || "";
-
-  const resumo = dados.resumo || {};
-  document.getElementById("progresso").style.width = (resumo.percentual || 0) + "%";
-  document.getElementById("resumo").textContent = resumo.total
-    ? resumo.concluidas + "/" + resumo.total + " consultas, " + resumo.decorrido +
-      (resumo.falhas ? ", " + resumo.falhas + " com erro" : "")
-    : "nenhuma consulta em execucao";
-
-  const alvoConsultas = document.getElementById("consultas");
-  const consultas = dados.consultas || [];
-  alvoConsultas.innerHTML = consultas.length
-    ? consultas.map((c) => {
-        const linhas = (c.linhas === null || c.linhas === undefined)
-          ? "" : ", " + num(c.linhas) + " lin.";
-        const worker = c.worker ? ", " + esc(c.worker) : "";
-        const erro = c.erro ? '<div class="erro">' + esc(c.erro) + "</div>" : "";
-        return '<div class="cartao ' + esc(c.estado) + '">' +
-          '<div class="nome">' + esc(c.consulta) + "</div>" +
-          '<div class="meta">' + esc(c.estado) + ", " + esc(c.duracao) +
-          linhas + worker + "</div>" + erro + "</div>";
-      }).join("")
-    : '<div class="meta">aguardando o proximo tick</div>';
-
-  const jobs = dados.jobs || [];
-
-  document.getElementById("jobs").innerHTML = jobs.map((j) =>
-    "<tr>" +
-    "<td>" + esc(j.nome) + "</td>" +
-    '<td><span class="tag ' + esc(j.situacao) + '">' + esc(j.situacao) + "</span></td>" +
-    '<td class="meta">' + esc(j.ultimo) + "</td>" +
-    '<td class="meta">' + esc(j.duracao) + "</td>" +
-    '<td class="meta">' + esc(j.proxima) + "<br>" + esc(j.faltam) + "</td>" +
-    '<td class="meta">' + esc((j.consultas || []).join(", ")) + "</td>" +
-    "</tr>").join("");
-
-  pintarCardsJobs(jobs);
-}
-
-function pintarCardsJobs(jobs) {
-  const alvo = document.getElementById("jobs-cards");
-  if (!jobs.length) {
-    alvo.innerHTML = '<div class="meta">nenhum job habilitado</div>';
-    return;
-  }
-  alvo.innerHTML = jobs.map((j) => {
-    const erro = j.erro ? '<div class="erro">' + esc(j.erro) + "</div>" : "";
-    return '<div class="job-card ' + esc(j.situacao) + '">' +
-      '<div class="nome">' + esc(j.nome) + "</div>" +
-      '<div class="linha"><span>ultimo</span><b>' + esc(j.ultimo) + "</b></div>" +
-      '<div class="linha"><span>duracao</span><b>' + esc(j.duracao) + "</b></div>" +
-      '<div class="linha"><span>proxima</span><b>' + esc(j.faltam) + "</b></div>" +
-      '<div class="linha"><span>consultas</span><b>' +
-      (j.consultas || []).length + "</b></div>" +
-      erro + "</div>";
-  }).join("");
-}
-
-/* ── KPIs ──────────────────────────────────────────────────────── */
-
-function pintarKpis(dados) {
-  const total = Number(dados.total) || 0;
-
-  document.getElementById("nota-dia").textContent = dados.data
-    ? "referencia: " + dataBr(dados.data) : "";
-
-  document.getElementById("kpi-total").textContent = num(total);
-  document.getElementById("kpi-total-pct").textContent =
-    total ? "100% do dia" : "sem registros";
-  document.getElementById("barra-total").style.width = total ? "100%" : "0%";
-
-  document.getElementById("kpi-ok").textContent = num(dados.ok || 0);
-  document.getElementById("kpi-ok-pct").textContent =
-    total ? fmtPct(dados.pct_ok) + " do total" : "0%";
-  document.getElementById("barra-ok").style.width =
-    (total ? (dados.pct_ok || 0) : 0) + "%";
-
-  document.getElementById("kpi-falha").textContent = num(dados.falhas || 0);
-  document.getElementById("kpi-falha-pct").textContent =
-    total ? fmtPct(dados.pct_falha) + " do total" : "0%";
-  document.getElementById("barra-falha").style.width =
-    (total ? (dados.pct_falha || 0) : 0) + "%";
-}
-
-/* ── gráfico: execuções por dia ────────────────────────────────── */
-
-function pintarSerie(dados) {
-  const alvo = document.getElementById("graf-serie");
-  const dias = (dados && dados.dias) || [];
-
-  if (!dias.length) {
-    alvo.innerHTML = '<div class="vazio-graf">sem historico suficiente</div>';
-    return;
+  function conexao(online) {
+    const el = $("status-conexao");
+    el.dataset.estado = online ? "online" : "offline";
+    el.textContent = online ? "Scheduler ativo" : "Sem resposta do scheduler";
   }
 
-  const L = 340, A = 130, esq = 26, base = 18, topo = 8;
-  const larguraUtil = L - esq - 6;
-  const alturaUtil = A - base - topo;
-  const maximo = Math.max(...dias.map((d) => d.total), 1);
-  const passo = larguraUtil / dias.length;
-  const larguraBarra = Math.max(4, Math.min(18, passo * 0.62));
+  /* ── execução ao vivo + jobs ─────────────────────────────────── */
 
-  let barras = "";
-  let rotulos = "";
+  // "dd/mm HH:MM" do back → Date, para achar o próximo job.
+  function dataProxima(texto, agora = new Date()) {
+    const m = /^(\d{2})\/(\d{2}) (\d{2}):(\d{2})$/.exec(texto || "");
+    if (!m) return null;
+    const d = new Date(agora.getFullYear(), Number(m[2]) - 1, Number(m[1]), Number(m[3]), Number(m[4]));
+    if (d - agora < -180 * 86400000) d.setFullYear(d.getFullYear() + 1);
+    return d;
+  }
 
-  dias.forEach((dia, indice) => {
-    const x = esq + indice * passo + (passo - larguraBarra) / 2;
-    const hOk = (dia.ok / maximo) * alturaUtil;
-    const hFalha = (dia.falhas / maximo) * alturaUtil;
-    const yOk = topo + alturaUtil - hOk;
-    const yFalha = yOk - hFalha;
+  function pintarVivo(dados) {
+    const resumo = dados.resumo || {};
+    const jobs = dados.jobs || [];
+    const consultas = dados.consultas || [];
+    const cartao = $("vivo");
+    const ativo = Boolean(resumo.ativo);
+    cartao.classList.toggle("ativo", ativo);
+    cartao.classList.toggle("ocioso", !ativo);
 
-    barras += '<rect x="' + x + '" y="' + yOk + '" width="' + larguraBarra +
-      '" height="' + hOk + '" fill="var(--ok)" rx="1.5"></rect>';
-
-    if (dia.falhas > 0) {
-      barras += '<rect x="' + x + '" y="' + yFalha + '" width="' + larguraBarra +
-        '" height="' + hFalha + '" fill="var(--erro)" rx="1.5"></rect>';
+    if (ativo) {
+      $("vivo-titulo").textContent = "Executando " + resumo.concluidas + " de " + resumo.total + " consultas";
+      $("vivo-detalhe").textContent = resumo.decorrido + (resumo.falhas ? " · " + resumo.falhas + " com erro" : "");
+    } else {
+      const proximo = jobs
+        .map((j) => ({ j, quando: dataProxima(j.proxima) }))
+        .filter((x) => x.quando)
+        .sort((a, b) => a.quando - b.quando)[0];
+      $("vivo-titulo").textContent = "Nenhuma execução em andamento";
+      $("vivo-detalhe").textContent = proximo
+        ? "Próximo: " + proximo.j.nome + " " + proximo.j.faltam + " (" + proximo.j.proxima + ")"
+        : (jobs.length ? "" : "Nenhum job habilitado na agenda");
     }
 
-    if (indice % 2 === 0 || dias.length <= 7) {
-      const centro = x + larguraBarra / 2;
-      rotulos += '<text x="' + centro + '" y="' + (A - 4) +
-        '" font-size="9" fill="var(--fraco)" text-anchor="middle">' +
-        esc(dataBr(dia.data).slice(0, 5)) + "</text>";
+    $("vivo-barra").hidden = !ativo && !resumo.total;
+    $("progresso").style.width = (resumo.percentual || 0) + "%";
+
+    $("consultas").innerHTML = consultas.map((c) => {
+      const extra = [c.duracao, c.linhas != null ? num(c.linhas) + " lin." : ""].filter(Boolean).join(" · ");
+      return '<span class="chip ' + esc(c.estado) + '" title="' + esc(c.erro || c.estado) + '">' +
+        esc(c.consulta) + (extra ? ' <span class="meta">' + esc(extra) + "</span>" : "") + "</span>";
+    }).join("");
+  }
+
+  function pintarJobs(jobs) {
+    const corpo = $("jobs");
+    if (!jobs.length) {
+      corpo.innerHTML = '<tr class="vazio-linha"><td colspan="6">Nenhum job habilitado na agenda.</td></tr>';
+      $("jobs-resumo").textContent = "";
+      return;
+    }
+    corpo.innerHTML = jobs.map((j) => {
+      const consultas = j.consultas || [];
+      return "<tr>" +
+        '<td><div class="job-nome">' + esc(j.nome) + "</div>" +
+        (j.erro && j.situacao === "falha" ? '<div class="job-erro" title="' + esc(j.erro) + '">' + esc(j.erro) + "</div>" : "") +
+        "</td>" +
+        "<td>" + status(j.situacao) + "</td>" +
+        '<td class="hora">' + esc(j.ultimo || "-") + "</td>" +
+        '<td class="num">' + esc(j.duracao || "-") + "</td>" +
+        '<td class="proxima"><b>' + esc(j.proxima || "-") + "</b><span>" + esc(j.faltam || "") + "</span></td>" +
+        '<td class="num" title="' + esc(consultas.join(", ")) + '">' + consultas.length + "</td>" +
+        "</tr>";
+    }).join("");
+
+    const contar = (s) => jobs.filter((j) => j.situacao === s).length;
+    const partes = [["ok", "OK"], ["falha", "com falha"], ["executando", "executando"], ["nunca", "nunca executou"]]
+      .map(([s, r]) => [contar(s), r]).filter(([n]) => n).map(([n, r]) => n + " " + r);
+    $("jobs-resumo").textContent = jobs.length + " jobs · " + partes.join(" · ");
+  }
+
+  function pintarEstado(dados) {
+    $("agora").textContent = dados.agora ? "Atualizado em " + dados.agora : "";
+    const json = JSON.stringify([dados.resumo, dados.consultas, dados.jobs]);
+    if (json === estado.ultimoEstadoJson) return;  // nada mudou: não redesenha
+    estado.ultimoEstadoJson = json;
+    pintarVivo(dados);
+    pintarJobs(dados.jobs || []);
+  }
+
+  /* ── indicadores ─────────────────────────────────────────────── */
+
+  function pintarIndicadores() {
+    const h = estado.historico || {};
+    const registros = h.registros || [];
+    const total = Number(h.total) || 0;
+    const ok = Number(h.ok) || 0;
+    const falhas = Number(h.falhas) || 0;
+    const dias = (estado.serie && estado.serie.dias) || [];
+    const i = dias.findIndex((d) => d.data === h.data);
+
+    $("kpi-total").textContent = num(total);
+    const anterior = i > 0 ? dias[i - 1] : null;
+    if (anterior) {
+      const delta = total - (anterior.total || 0);
+      const sinal = delta > 0 ? "+" : "";
+      $("kpi-total-nota").textContent = sinal + num(delta) + " vs " + dataBr(anterior.data).slice(0, 5);
+    } else {
+      $("kpi-total-nota").textContent = h.data ? "em " + dataBr(h.data) : "";
+    }
+    $("kpi-total-spark").innerHTML = G.sparkline(dias.map((d) => d.total), {
+      destaque: i, largura: Math.max(80, $("kpi-total-spark").clientWidth || 120),
+    });
+
+    $("kpi-taxa").textContent = total ? pct(h.pct_ok) : "–";
+    $("kpi-taxa-nota").textContent = total ? num(ok) + " de " + num(total) + " sem erro" : "sem execuções no dia";
+    $("kpi-taxa-barra").innerHTML = G.segmentada([
+      { nome: "OK", valor: ok, cor: "var(--graf-ok)" },
+      { nome: "Falhas", valor: falhas, cor: "var(--graf-falha)" },
+    ]);
+
+    $("kpi-falha").textContent = num(falhas);
+    $("kpi-falha").closest(".indicador").classList.toggle("alerta", falhas > 0);
+    const ultimaFalha = registros.filter((r) => r.status !== "ok").sort((a, b) => (b.hora || "").localeCompare(a.hora || ""))[0];
+    $("kpi-falha-nota").textContent = ultimaFalha
+      ? "Última: " + ultimaFalha.job + " às " + (ultimaFalha.hora || "").slice(0, 5)
+      : (total ? "Nenhuma falha no dia" : "");
+    $("kpi-falha-nota").title = ultimaFalha && ultimaFalha.erro ? ultimaFalha.erro : "";
+
+    const comDuracao = registros.filter((r) => r.duracao != null);
+    if (comDuracao.length) {
+      const media = comDuracao.reduce((s, r) => s + Number(r.duracao), 0) / comDuracao.length;
+      const maior = comDuracao.reduce((a, b) => (Number(b.duracao) > Number(a.duracao) ? b : a));
+      $("kpi-duracao").textContent = G.duracao(media);
+      $("kpi-duracao-nota").textContent = "Maior: " + G.duracao(maior.duracao) + " (" + maior.job + ")";
+    } else {
+      $("kpi-duracao").textContent = "–";
+      $("kpi-duracao-nota").textContent = "";
+    }
+
+    const comLinhas = registros.filter((r) => r.linhas != null);
+    $("kpi-linhas").textContent = comLinhas.length ? compacto(comLinhas.reduce((s, r) => s + Number(r.linhas), 0)) : "–";
+    $("kpi-linhas-nota").textContent = comLinhas.length ? "em " + comLinhas.length + " execuções" : "";
+  }
+
+  /* ── gráficos ────────────────────────────────────────────────── */
+
+  const largura = (id) => Math.max(260, Math.floor($(id).clientWidth));
+
+  function pintarSerie() {
+    if (!estado.serie) return;
+    $("graf-serie").innerHTML = G.colunasPorDia(estado.serie.dias, {
+      largura: largura("graf-serie"), selecionado: estado.dia || (estado.historico && estado.historico.data),
+    });
+  }
+
+  function pintarLinhaDoTempo() {
+    if (!estado.historico) return;
+    $("sub-linha").textContent = "Execuções de " + dataBr(estado.historico.data) + " por job";
+    $("graf-linha").innerHTML = G.linhaDoTempo(estado.historico.registros, { largura: largura("graf-linha") });
+  }
+
+  function pintarDuracao() {
+    if (!estado.duracoes) return;
+    const d = estado.duracoes;
+    $("sub-duracao").textContent = (d.data ? "Média de " + dataBr(d.data) : "Média de todo o histórico") +
+      "; traço do mínimo ao máximo";
+    $("graf-duracao").innerHTML = G.duracaoPorJob(d.jobs, { largura: largura("graf-duracao") });
+  }
+
+  function pintarGraficos() {
+    pintarIndicadores();
+    pintarSerie();
+    pintarLinhaDoTempo();
+    pintarDuracao();
+  }
+
+  // Clique numa coluna escolhe o dia (se houver registro dele).
+  $("graf-serie").addEventListener("click", (e) => {
+    const coluna = e.target.closest("[data-dia]");
+    if (coluna) escolherDia(coluna.dataset.dia);
+  });
+  $("graf-serie").addEventListener("keydown", (e) => {
+    const coluna = e.target.closest("[data-dia]");
+    if (coluna && (e.key === "Enter" || e.key === " ")) {
+      e.preventDefault();
+      escolherDia(coluna.dataset.dia);
     }
   });
 
-  const eixo =
-    '<line x1="' + esq + '" y1="' + (topo + alturaUtil) + '" x2="' + (L - 6) +
-    '" y2="' + (topo + alturaUtil) + '" stroke="var(--borda)" stroke-width="1"></line>' +
-    '<text x="' + (esq - 6) + '" y="' + (topo + 4) +
-    '" font-size="9" fill="var(--fraco)" text-anchor="end">' + maximo + "</text>" +
-    '<text x="' + (esq - 6) + '" y="' + (topo + alturaUtil) +
-    '" font-size="9" fill="var(--fraco)" text-anchor="end">0</text>';
+  let redimensionar = null;
+  new ResizeObserver(() => {
+    clearTimeout(redimensionar);
+    redimensionar = setTimeout(pintarGraficos, 120);
+  }).observe($("graf-serie"));
 
-  alvo.innerHTML = '<svg viewBox="0 0 ' + L + " " + A + '" role="img" ' +
-    'aria-label="execucoes por dia">' + eixo + barras + rotulos + "</svg>";
-}
+  /* ── execuções do dia ────────────────────────────────────────── */
 
-/* ── gráfico: duração por job ──────────────────────────────────── */
-
-function pintarDuracao(dados) {
-  const alvo = document.getElementById("graf-duracao");
-  const jobs = (dados && dados.jobs) || [];
-
-  document.getElementById("sub-duracao").textContent = dados && dados.data
-    ? "do dia " + dataBr(dados.data)
-    : "de todo o historico";
-
-  if (!jobs.length) {
-    alvo.innerHTML = '<div class="vazio-graf">sem duracao registrada</div>';
-    return;
+  function pintarExecucoes() {
+    const h = estado.historico || {};
+    const filtro = estado.filtroStatus;
+    const linhas = (h.registros || [])
+      .filter((r) => !filtro || (filtro === "ok" ? r.status === "ok" : r.status !== "ok"))
+      .sort((a, b) => (b.hora || "").localeCompare(a.hora || ""));
+    $("sub-execucoes").textContent = h.data
+      ? dataBr(h.data) + " · " + (h.registros || []).length + " execuções, mais recentes primeiro" : "";
+    $("execucoes").innerHTML = linhas.length
+      ? linhas.map((r) => {
+          const s = r.status === "ok" ? "ok" : "falha";
+          return '<tr title="' + esc(r.erro || "") + '">' +
+            '<td class="hora">' + esc(r.hora || "-") + "</td>" +
+            '<td class="job-nome">' + esc(r.job || "-") + "</td>" +
+            "<td>" + status(s) + "</td>" +
+            '<td class="num">' + esc(G.duracao(r.duracao)) + "</td>" +
+            '<td class="num">' + (r.linhas == null ? "–" : num(r.linhas)) + "</td>" +
+            "</tr>";
+        }).join("")
+      : '<tr class="vazio-linha"><td colspan="5">Nenhuma execução ' +
+        (filtro ? "com esse status " : "") + "neste dia.</td></tr>";
   }
 
-  const L = 340, linha = 26, topo = 6, esq = 108, dir = 44;
-  const A = topo + jobs.length * linha + 6;
-  const larguraUtil = L - esq - dir;
-  const maximo = Math.max(...jobs.map((j) => j.maximo), 0.1);
-
-  let corpo = "";
-
-  jobs.forEach((job, indice) => {
-    const y = topo + indice * linha;
-    const centro = y + linha / 2;
-    const larguraMedia = (job.media / maximo) * larguraUtil;
-    const xMin = esq + (job.minimo / maximo) * larguraUtil;
-    const xMax = esq + (job.maximo / maximo) * larguraUtil;
-    const nome = job.job.length > 16 ? job.job.slice(0, 15) + "..." : job.job;
-
-    corpo += '<text x="' + (esq - 8) + '" y="' + (centro + 3.5) +
-      '" font-size="10" fill="var(--texto)" text-anchor="end">' +
-      esc(nome) + "</text>";
-
-    corpo += '<line x1="' + xMin + '" y1="' + centro + '" x2="' + xMax +
-      '" y2="' + centro + '" stroke="var(--neutro)" stroke-width="2" opacity="0.55"></line>';
-
-    corpo += '<rect x="' + esq + '" y="' + (centro - 5) + '" width="' + larguraMedia +
-      '" height="10" fill="var(--vazio)" rx="2" opacity="0.85"></rect>';
-
-    corpo += '<text x="' + (esq + larguraMedia + 6) + '" y="' + (centro + 3.5) +
-      '" font-size="9.5" fill="var(--fraco)">' + esc(dur(job.media)) + "</text>";
+  document.querySelectorAll(".segmento button").forEach((botao) => {
+    botao.addEventListener("click", () => {
+      estado.filtroStatus = botao.dataset.status;
+      document.querySelectorAll(".segmento button").forEach((b) =>
+        b.setAttribute("aria-pressed", String(b === botao)));
+      pintarExecucoes();
+    });
   });
 
-  alvo.innerHTML = '<svg viewBox="0 0 ' + L + " " + A + '" role="img" ' +
-    'aria-label="duracao media por job">' + corpo + "</svg>";
-}
+  /* ── eventos ─────────────────────────────────────────────────── */
 
-/* ── eventos ───────────────────────────────────────────────────── */
+  let niveisCarregados = false;
 
-function pintarEventos(dados) {
-  preencherNiveis(dados.niveis);
+  function pintarEventos() {
+    const dados = estado.eventos;
+    if (!dados) return;
+    if (!niveisCarregados && Array.isArray(dados.niveis)) {
+      $("filtro-nivel").insertAdjacentHTML("beforeend",
+        dados.niveis.map((n) => '<option value="' + esc(n) + '">' + esc(n) + "</option>").join(""));
+      niveisCarregados = true;
+    }
+    const termo = estado.busca.trim().toLowerCase();
+    const lista = (dados.eventos || []).filter((e) => !termo ||
+      ((e.mensagem || "") + " " + (e.consulta || "") + " " + (e.job || "")).toLowerCase().includes(termo));
 
-  const alvo = document.getElementById("eventos");
-  if (!dados.total) {
-    alvo.innerHTML = '<div class="vazio">nenhum evento para este filtro</div>';
-    return;
+    $("sub-eventos").textContent = "Log de " + (dataBr(dados.data) || "hoje") + " · " + num(dados.total) + " eventos";
+    const aviso = dados.truncado
+      ? '<div class="aviso-eventos">Mostrando os ' + dados.eventos.length + " mais recentes de " + num(dados.total) + ".</div>" : "";
+    $("eventos").innerHTML = lista.length
+      ? aviso + lista.map((e) => {
+          const classe = e.nivel === "ERROR" || e.nivel === "CRITICAL" ? "e" : (e.nivel === "WARNING" ? "w" : "");
+          return '<div class="evento ' + classe + '"><span class="h">' + esc(e.hora) + "</span>" +
+            '<span class="n">' + esc(e.nivel) + "</span>" +
+            '<span class="m">' + (e.consulta ? '<span class="c">' + esc(e.consulta) + "</span> " : "") +
+            esc(e.mensagem) + "</span></div>";
+        }).join("")
+      : '<div class="aviso-eventos">Nenhum evento para este filtro.</div>';
   }
 
-  const aviso = dados.truncado
-    ? '<div class="vazio">mostrando os ' + dados.eventos.length +
-      " mais recentes de " + num(dados.total) + "</div>"
-    : "";
+  $("filtro-nivel").addEventListener("change", (e) => { estado.nivel = e.target.value; carregarEventos(); });
+  $("busca-evento").addEventListener("input", (e) => { estado.busca = e.target.value; pintarEventos(); });
 
-  alvo.innerHTML = aviso + (dados.eventos || []).map((evento) => {
-    const classe = evento.nivel === "ERROR" || evento.nivel === "CRITICAL"
-      ? "e" : (evento.nivel === "WARNING" ? "w" : "");
-    return '<div class="' + classe + '"><span class="h">' + esc(evento.hora) +
-      "</span> " + '<span class="c">' + esc(evento.consulta || "-") + "</span> " +
-      esc(evento.mensagem) + "</div>";
-  }).join("");
-}
+  /* ── filtro de dia ───────────────────────────────────────────── */
 
-/* ── carregamentos ─────────────────────────────────────────────── */
-
-async function carregarEstado() {
-  try {
-    pintarEstado(await api.estado());
-    document.getElementById("offline").style.display = "none";
-  } catch (erro) {
-    if (erro.status === 401) return;  // já redirecionado
-    document.getElementById("offline").style.display = "inline";
-  }
-}
-
-async function carregarHistorico() {
-  try {
-    const dados = await api.historico(dataAtual);
-    if (Array.isArray(dados.datas)) preencherDatas(dados.datas);
-    pintarKpis(dados);
-  } catch (erro) {
-    if (erro.status !== 401) console.warn("historico:", erro.message);
-  }
-}
-
-async function carregarSerie() {
-  try {
-    pintarSerie(await api.serie());
-  } catch (erro) {
-    if (erro.status !== 401) console.warn("serie:", erro.message);
-  }
-}
-
-async function carregarDuracoes() {
-  try {
-    pintarDuracao(await api.duracoes(dataAtual));
-  } catch (erro) {
-    if (erro.status !== 401) console.warn("duracoes:", erro.message);
-  }
-}
-
-async function carregarEventos() {
-  try {
-    pintarEventos(await api.eventos(dataAtual, nivelAtual));
-  } catch (erro) {
-    if (erro.status !== 401) console.warn("eventos:", erro.message);
-  }
-}
-
-/* ── inicialização ─────────────────────────────────────────────── */
-
-async function iniciar() {
-  try {
-    await iniciarSessao();
-  } catch (erro) {
-    return;  // 401 já redirecionou para o login
+  function preencherDatas(datas) {
+    if (!Array.isArray(datas) || !datas.length) return;
+    if (datas.join() === estado.datas.join()) return;
+    estado.datas = datas;
+    const sel = $("filtro-data");
+    sel.innerHTML = datas.map((d) => '<option value="' + esc(d) + '">' + esc(dataBr(d)) + "</option>").join("");
+    sel.value = estado.dia && datas.includes(estado.dia) ? estado.dia : datas[0];
   }
 
-  await carregarEstado();
-  await carregarHistorico();
-  await carregarSerie();
-  await carregarDuracoes();
-  await carregarEventos();
+  function escolherDia(dia) {
+    if (!dia || dia === estado.dia) return;
+    estado.dia = dia;
+    const sel = $("filtro-data");
+    if (![...sel.options].some((o) => o.value === dia)) {
+      sel.insertAdjacentHTML("beforeend", '<option value="' + esc(dia) + '">' + esc(dataBr(dia)) + "</option>");
+    }
+    sel.value = dia;
+    ["graf-linha", "graf-duracao"].forEach((id) => $(id).classList.add("recarregando"));
+    carregarDia();
+  }
 
-  setInterval(carregarEstado, 1000);
-  setInterval(() => {
-    carregarHistorico();
-    carregarDuracoes();
-    carregarEventos();
-  }, 5000);
-  setInterval(carregarSerie, 30000);
-}
+  $("filtro-data").addEventListener("change", (e) => escolherDia(e.target.value));
 
-iniciar();
+  /* ── carregamentos ───────────────────────────────────────────── */
+
+  const avisar = (onde) => (erro) => { if (erro.status !== 401) console.warn(onde + ":", erro.message); };
+
+  async function carregarEstado() {
+    try {
+      pintarEstado(await api.estado());
+      conexao(true);
+    } catch (erro) {
+      if (erro.status === 401) return;  // api.js já redirecionou
+      conexao(false);
+    }
+  }
+
+  async function carregarHistorico() {
+    try {
+      const dados = await api.historico(estado.dia);
+      preencherDatas(dados.datas);
+      if (!estado.dia && dados.data) estado.dia = dados.data;
+      estado.historico = dados;
+      pintarIndicadores();
+      pintarLinhaDoTempo();
+      pintarExecucoes();
+      pintarSerie();
+    } catch (erro) { avisar("historico")(erro); }
+    $("graf-linha").classList.remove("recarregando");
+  }
+
+  async function carregarSerie() {
+    try {
+      estado.serie = await api.serie();
+      pintarSerie();
+      pintarIndicadores();
+    } catch (erro) { avisar("serie")(erro); }
+  }
+
+  async function carregarDuracoes() {
+    try {
+      estado.duracoes = await api.duracoes(estado.dia);
+      pintarDuracao();
+    } catch (erro) { avisar("duracoes")(erro); }
+    $("graf-duracao").classList.remove("recarregando");
+  }
+
+  async function carregarEventos() {
+    try {
+      estado.eventos = await api.eventos(estado.dia, estado.nivel);
+      pintarEventos();
+    } catch (erro) { avisar("eventos")(erro); }
+  }
+
+  const carregarDia = () => Promise.all([carregarHistorico(), carregarDuracoes(), carregarEventos()]);
+
+  async function iniciarLogos() {
+    const empresa = $("logo-empresa");
+    const grupo = $("logo-grupo");
+    [empresa, grupo].forEach((img) => {
+      img.addEventListener("load", () => { img.hidden = false; }, { once: true });
+      img.addEventListener("error", () => { img.hidden = true; }, { once: true });
+    });
+    empresa.src = api.logoEmpresa();
+    grupo.src = api.logoGrupo();
+  }
+
+  async function iniciar() {
+    try {
+      await api.sessao();
+    } catch (_) {
+      return;  // 401: api.js já mandou para o login
+    }
+    iniciarLogos();
+    await carregarEstado();
+    await carregarHistorico();
+    await Promise.all([carregarSerie(), carregarDuracoes(), carregarEventos()]);
+
+    setInterval(carregarEstado, 2000);
+    setInterval(carregarDia, 10000);
+    setInterval(carregarSerie, 60000);
+  }
+
+  window.Painel = { dataProxima };
+  iniciar();
+})();

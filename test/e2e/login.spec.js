@@ -20,7 +20,7 @@ test("admin entra, vê o menu completo com o ícone e sai", async ({ page }) => 
   const erros = vigiarErros(page);
   await entrar(page, ADMIN);
   const itens = page.locator(".menu-itens a:visible");
-  await expect(itens).toHaveText([/Painel/, /Agenda/, /Consultas/, /Usuarios/]);
+  await expect(itens).toHaveText([/Painel/, /Agenda/, /Consultas/, /Usuários/]);
   await expect(page.locator(".menu-marca img")).toHaveAttribute("src", "img/icone.svg");
   await page.click("#menu-sair");
   await expect(page).toHaveURL(/login\.html$/);

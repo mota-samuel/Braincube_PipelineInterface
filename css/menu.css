@@ -1,5 +1,6 @@
 :root{
   --menu-largura: 216px;
+  --menu-largura-recolhido: 60px;
   --menu-bg: var(--painel);
   --menu-borda: var(--borda);
   --menu-texto: var(--texto);
@@ -7,17 +8,18 @@
   --menu-ativo: var(--destaque);
 }
 
-body.com-menu{padding-left:var(--menu-largura)}
+body.com-menu{padding-left:var(--menu-largura); transition:padding-left .18s ease}
+body.menu-recolhido{--menu-largura:var(--menu-largura-recolhido)}
 
 .menu-lateral{
   position:fixed; inset:0 auto 0 0; width:var(--menu-largura);
   display:flex; flex-direction:column;
   background:var(--menu-bg); border-right:1px solid var(--menu-borda);
-  z-index:50;
+  z-index:50; overflow:hidden; transition:width .18s ease;
 }
 
 .menu-marca{
-  padding:16px 16px 14px; border-bottom:1px solid var(--menu-borda);
+  padding:16px 13px 14px; border-bottom:1px solid var(--menu-borda);
   display:flex; align-items:center; gap:10px;
 }
 .menu-marca img{width:34px; height:34px; flex:none; display:block}
@@ -36,7 +38,30 @@ body.com-menu{padding-left:var(--menu-largura)}
   color:var(--menu-texto); background:var(--selecao);
   box-shadow:inset 2px 0 0 var(--menu-ativo);
 }
-.menu-itens a .icone{width:16px; text-align:center; opacity:.85}
+.menu-itens a, .menu-recolher{white-space:nowrap}
+.icone{width:18px; height:18px; flex:none; display:grid; place-items:center}
+.icone svg{display:block}
+.menu-itens a .icone{opacity:.9}
+
+.menu-recolher{
+  display:flex; align-items:center; gap:10px; margin:0 10px 8px; padding:8px 12px;
+  background:transparent; border:0; border-radius:6px; cursor:pointer;
+  color:var(--menu-fraco); font:inherit; font-size:12px; text-align:left;
+}
+.menu-recolher:hover{background:var(--hover); color:var(--menu-texto)}
+.menu-recolher:focus-visible, .menu-itens a:focus-visible{outline:2px solid var(--vazio); outline-offset:-2px}
+.menu-recolher .icone svg{transition:transform .18s ease}
+
+/* Recolhido: só a faixa de ícones; o nome aparece no title (dica nativa). */
+body.menu-recolhido .menu-marca > div,
+body.menu-recolhido .rotulo,
+body.menu-recolhido #menu-usuario{display:none}
+body.menu-recolhido .menu-itens{padding:12px 8px}
+body.menu-recolhido .menu-itens a{justify-content:center; padding:9px 0}
+body.menu-recolhido .menu-recolher{justify-content:center; margin:0 8px 8px; padding:8px 0}
+body.menu-recolhido .menu-recolher .icone svg{transform:rotate(180deg)}
+body.menu-recolhido .menu-rodape{justify-content:center; padding:12px 8px}
+body.menu-recolhido .menu-rodape button{padding:5px 7px}
 .menu-itens a[hidden]{display:none}
 
 .menu-rodape{
@@ -48,10 +73,13 @@ body.com-menu{padding-left:var(--menu-largura)}
   text-overflow:ellipsis; white-space:nowrap;
 }
 .menu-rodape button{
+  display:inline-flex; align-items:center; gap:6px;
   background:transparent; border:1px solid var(--menu-borda);
   color:var(--menu-fraco); border-radius:6px; padding:4px 10px;
   font:inherit; font-size:11px; cursor:pointer; flex:none;
 }
+.menu-rodape button .icone{width:14px; height:14px}
+.menu-rodape button .icone svg{width:14px; height:14px}
 .menu-rodape button:hover{color:var(--erro); border-color:var(--erro)}
 
 /* Telas estreitas: menu colapsa para uma faixa superior com botao */
@@ -62,8 +90,18 @@ body.com-menu{padding-left:var(--menu-largura)}
   font:inherit; font-size:13px; cursor:pointer;
 }
 
+@media (prefers-reduced-motion:reduce){
+  body.com-menu, .menu-lateral, .menu-recolher .icone svg{transition:none}
+}
+
 @media (max-width:860px){
-  body.com-menu{padding-left:0; padding-top:48px}
+  /* Telas estreitas usam a faixa superior; recolher não se aplica. */
+  body.com-menu, body.menu-recolhido{padding-left:0; padding-top:48px; --menu-largura:216px}
+  .menu-recolher{display:none}
+  body.menu-recolhido .menu-marca > div{display:flex}
+  body.menu-recolhido .rotulo, body.menu-recolhido #menu-usuario{display:inline}
+  body.menu-recolhido .menu-rodape{justify-content:space-between; padding:12px}
+  body.menu-recolhido .menu-itens a{justify-content:flex-start; padding:9px 12px}
   .menu-lateral{width:100%; inset:0 0 auto 0; height:auto; max-height:60vh}
   .menu-lateral[data-aberto="false"] .menu-itens,
   .menu-lateral[data-aberto="false"] .menu-rodape{display:none}

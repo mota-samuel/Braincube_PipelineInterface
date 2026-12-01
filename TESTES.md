@@ -8,16 +8,19 @@ Precisa do [Node.js](https://nodejs.org) 22 ou mais novo.
 npm test
 ```
 
-Cobrem a lógica pura: o endereço da API (`config.js`) e a conversão do
+Cobrem a lógica pura: o endereço da API (`config.js`), a conversão do
 editor visual de filtros (`js/filtro-visual.js`), incluindo todos os
-exemplos da documentação de operadores do Braincube.
+exemplos da documentação de operadores do Braincube, e os gráficos do
+Painel (`js/graficos.js`: escala, colunas, linha do tempo, durações).
 
 ## Testes de ponta a ponta (navegador de verdade)
 
 Sobem a API **real** do back servindo este front e percorrem as telas como
 uma pessoa: login, menu por perfil, Consultas (configurações avançadas,
-filtro visual, etapas, publicar, descartar, excluir), Agenda, Usuários e a
-versão de celular.
+filtro visual, etapas, publicar, descartar, excluir), Agenda, Usuários,
+Painel (com dados de exemplo de `test/e2e/dados_painel.js`: gráficos,
+tooltip, troca de dia, filtros), menu lateral recolhível e a versão de
+celular.
 
 Na primeira vez:
 

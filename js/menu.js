@@ -5,12 +5,35 @@
  * permite. Nao exige alteracao no HTML das paginas, alem da tag <script>.
  */
 (() => {
+  // Ícones em SVG (traço herda a cor do texto) para o menu recolhido
+  // continuar legível só com eles.
+  const svg = (d) => '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" ' +
+    'stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + "</svg>";
+  const ICONES = {
+    painel: svg('<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/>' +
+      '<rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>'),
+    agenda: svg('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18M8 14h2M14 14h2M8 18h2"/>'),
+    consultas: svg('<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/>'),
+    usuarios: svg('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5a6.5 6.5 0 0 1 3.5 5.5"/>'),
+    sair: svg('<path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 16l4-4-4-4M14 12H4"/>'),
+    recolher: svg('<path d="M15 6l-6 6 6 6"/>'),
+  };
+
   const ITENS = [
-    { href: "index.html", titulo: "Painel", icone: "\u25a6" },
-    { href: "agenda.html", titulo: "Agenda", icone: "\u25f4", soAdmin: true },
-    { href: "consultas.html", titulo: "Consultas", icone: "\u25a4", soAdmin: true },
-    { href: "usuarios.html", titulo: "Usuarios", icone: "\u25cd", soAdmin: true },
+    { href: "index.html", titulo: "Painel", icone: ICONES.painel },
+    { href: "agenda.html", titulo: "Agenda", icone: ICONES.agenda, soAdmin: true },
+    { href: "consultas.html", titulo: "Consultas", icone: ICONES.consultas, soAdmin: true },
+    { href: "usuarios.html", titulo: "Usuários", icone: ICONES.usuarios, soAdmin: true },
   ];
+
+  // Menu recolhido (só a faixa de ícones): preferência guardada no navegador.
+  const CHAVE_RECOLHIDO = "menu:recolhido";
+  const lerRecolhido = () => {
+    try { return localStorage.getItem(CHAVE_RECOLHIDO) === "1"; } catch (_) { return false; }
+  };
+  const gravarRecolhido = (valor) => {
+    try { localStorage.setItem(CHAVE_RECOLHIDO, valor ? "1" : "0"); } catch (_) { /* sem persistência */ }
+  };
 
   const paginaAtual = () => {
     const partes = location.pathname.split("/").filter(Boolean);
@@ -34,9 +57,9 @@
         '<a href="' + item.href + '"' +
         (ativo ? ' aria-current="page"' : "") +
         (item.soAdmin ? ' data-so-admin="1"' : "") +
-        ">" +
-        '<span class="icone">' + esc(item.icone) + "</span>" +
-        "<span>" + esc(item.titulo) + "</span>" +
+        ' title="' + esc(item.titulo) + '">' +
+        '<span class="icone">' + item.icone + "</span>" +
+        '<span class="rotulo">' + esc(item.titulo) + "</span>" +
         "</a>"
       );
     }).join("");
@@ -47,11 +70,32 @@
         "<div><strong>Braincube ETL</strong>" +
         "<span>monitoramento</span></div>" +
       "</div>" +
-      '<nav class="menu-itens">' + itens + "</nav>" +
+      '<nav class="menu-itens" aria-label="Principal">' + itens + "</nav>" +
+      '<button type="button" class="menu-recolher" aria-controls="menu-lateral">' +
+        '<span class="icone">' + ICONES.recolher + '</span><span class="rotulo">Recolher menu</span>' +
+      "</button>" +
       '<div class="menu-rodape">' +
         '<span id="menu-usuario"></span>' +
-        '<button type="button" id="menu-sair">Sair</button>' +
+        '<button type="button" id="menu-sair" title="Sair">' +
+          '<span class="icone">' + ICONES.sair + '</span><span class="rotulo">Sair</span></button>' +
       "</div>";
+    menu.id = "menu-lateral";
+
+    const recolher = menu.querySelector(".menu-recolher");
+    const aplicarRecolhido = (recolhido) => {
+      document.body.classList.toggle("menu-recolhido", recolhido);
+      recolher.setAttribute("aria-expanded", String(!recolhido));
+      recolher.title = recolhido ? "Expandir menu" : "Recolher menu";
+      recolher.querySelector(".rotulo").textContent = recolhido ? "Expandir menu" : "Recolher menu";
+    };
+    aplicarRecolhido(lerRecolhido());
+    recolher.addEventListener("click", () => {
+      const recolhido = !document.body.classList.contains("menu-recolhido");
+      aplicarRecolhido(recolhido);
+      gravarRecolhido(recolhido);
+      // Gráficos e tabelas recalculam a largura disponível.
+      window.dispatchEvent(new Event("resize"));
+    });
 
     const alternar = document.createElement("button");
     alternar.type = "button";
