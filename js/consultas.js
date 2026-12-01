@@ -18,6 +18,11 @@
  *      da consulta anterior são invalidados por "geração" e não tocam a
  *      tela nova.
  *
+ * Etapas (regras): editadas no pop-up #dlg-etapa, aberto pela lista "Etapas
+ * aplicadas" ou ao adicionar uma etapa. Todas as etapas ficam renderizadas
+ * em #campos-etapas (a coleta lê todas); só a ativa aparece. Assim a coluna
+ * central fica livre para a pré-visualização, como no Power Query.
+ *
  * Configurações avançadas: grupos marcados com `avancado` no esquema são
  * desenhados no pop-up #dlg-avancado (em #campos-avancados) em vez de no
  * formulário principal (#campos). O pop-up é fixo no HTML, então redesenhar
@@ -31,7 +36,7 @@
 
   /* Usado só se o back-end ainda não declarar `avancado` nos grupos. */
   const GRUPOS_AVANCADOS_PADRAO = new Set([
-    "basico", "order", "window", "definitions", "rename", "filter", "output",
+    "basico", "order", "window", "definitions", "rename", "filter", "output", "compose",
   ]);
 
   const state = {
@@ -55,6 +60,7 @@
     timer: null,
     fila: Promise.resolve(false),
     abaAvancada: null,
+    etapaAtiva: null,
     esquemaFaixa: null,
     erros: [],
   };
@@ -62,7 +68,7 @@
   const el = (id) => document.getElementById(id);
 
   // Áreas de formulário: principal e pop-up de configurações avançadas.
-  const areas = () => [el("campos"), el("campos-avancados")].filter(Boolean);
+  const areas = () => [el("campos"), el("campos-avancados"), el("campos-etapas")].filter(Boolean);
   const qsa = (seletor) => areas().flatMap((a) => Array.from(a.querySelectorAll(seletor)));
   const qs = (seletor) => qsa(seletor)[0] || null;
 
@@ -327,6 +333,7 @@
         renderObjetosEm(alvoSub, campo, regra[campo.chave], prefixo);
       });
     });
+    mostrarEtapaAtiva();
   }
 
   function htmlDoGrupo(grupo) {
@@ -351,6 +358,9 @@
     if (!state.esquema) {
       principal.innerHTML = "";
       avancado.innerHTML = "";
+      el("campos-etapas").innerHTML = "";
+      principal.hidden = true;
+      if (el("dlg-etapa").open) el("dlg-etapa").close();
       renderAbasAvancadas();
       renderResumoAvancado();
       renderFaixa();
@@ -359,9 +369,13 @@
     }
 
     const grupos = state.esquema.grupos || [];
-    principal.innerHTML = grupos.filter((g) => !ehAvancado(g)).map(htmlDoGrupo).join("") ||
-      '<p class="dica">Os campos desta consulta ficam em Configurações avançadas.</p>';
+    // Regras vão para o pop-up de etapa; o resto não avançado (se o back
+    // declarar algum) continua na coluna central.
+    principal.innerHTML = grupos.filter((g) => !ehAvancado(g) && g.tipo !== "regras")
+      .map(htmlDoGrupo).join("");
+    principal.hidden = !principal.innerHTML;
     avancado.innerHTML = grupos.filter(ehAvancado).map(htmlDoGrupo).join("");
+    el("campos-etapas").innerHTML = grupos.filter((g) => g.tipo === "regras").map(htmlDoGrupo).join("");
 
     grupos.forEach((grupo) => {
       (grupo.campos || []).filter((c) => c.tipo === "objetos").forEach((campo) => {
@@ -484,6 +498,10 @@
       : operadores.join(", "));
     add("output", "saída", v["output.file"] || "—");
     add("output", "colunas", String(colunas));
+    if (v["compose.base.query"]) {
+      const juncoes = Array.isArray(v["compose.joins"]) ? v["compose.joins"].length : 0;
+      add("compose", "composição", v["compose.base.query"] + (juncoes ? " + " + juncoes : ""));
+    }
 
     const comErro = gruposComErro();
     alvo.hidden = !itens.length;
@@ -634,22 +652,117 @@
     try { localStorage.setItem(CHAVE_FAIXA, recolhida ? "1" : "0"); } catch (_) { /* sem storage */ }
   }
 
+  /* Índices das etapas com erro de validação ("rules.2.column" → 2). */
+  function etapasComErro() {
+    const saida = new Set();
+    (state.erros || []).forEach((e) => {
+      const m = /^rules\.(\d+)/.exec(String(e.campo || ""));
+      if (m) saida.add(Number(m[1]));
+    });
+    return saida;
+  }
+
   function renderEtapas() {
     const alvo = el("etapas");
     if (!alvo) return;
     const tipos = (state.esquema && state.esquema.regras) || {};
-    alvo.innerHTML = state.regras.length
+    const comErro = etapasComErro();
+    const total = state.regras.length;
+    alvo.innerHTML = total
       ? state.regras.map((r, i) => {
           const nome = (tipos[r.type] && tipos[r.type].rotulo) || r.type;
-          return '<li><button type="button" class="etapa-item" data-ir-regra="' + i + '">' +
-            '<span class="n">' + (i + 1) + "</span>" + esc(nome) + "</button></li>";
+          const ativa = el("dlg-etapa").open && state.etapaAtiva === i;
+          return '<li class="etapa-linha' + (comErro.has(i) ? " com-erro" : "") +
+            (ativa ? " ativa" : "") + '">' +
+            '<button type="button" class="etapa-item" data-ir-regra="' + i + '" title="Editar etapa">' +
+            '<span class="n">' + (i + 1) + "</span><span class=\"nome\">" + esc(nome) + "</span>" +
+            '<span class="engrenagem" aria-hidden="true">⚙</span></button>' +
+            '<span class="etapa-acoes">' +
+            '<button type="button" class="item-acao" data-mover-etapa="' + i + '" data-dir="-1"' +
+            (i === 0 ? " disabled" : "") + ' aria-label="mover etapa ' + (i + 1) + ' para cima" title="Mover para cima">↑</button>' +
+            '<button type="button" class="item-acao" data-mover-etapa="' + i + '" data-dir="1"' +
+            (i === total - 1 ? " disabled" : "") + ' aria-label="mover etapa ' + (i + 1) + ' para baixo" title="Mover para baixo">↓</button>' +
+            '<button type="button" class="item-acao perigo" data-remover-etapa="' + i +
+            '" aria-label="excluir etapa ' + (i + 1) + '" title="Excluir etapa">×</button>' +
+            "</span></li>";
         }).join("")
-      : '<li class="fraco">Nenhuma etapa.</li>';
+      : '<li class="fraco">Nenhuma etapa. Adicione pela faixa de opções.</li>';
   }
 
-  function irParaRegra(indice) {
-    const alvo = qs('.regra[data-indice="' + indice + '"]');
-    if (alvo) alvo.scrollIntoView({ block: "center", behavior: "smooth" });
+  // --- pop-up de etapa ---------------------------------------------------
+
+  function mostrarEtapaAtiva() {
+    const area = el("campos-etapas");
+    if (!area) return;
+    const total = state.regras.length;
+    if (state.etapaAtiva != null && state.etapaAtiva >= total) state.etapaAtiva = total ? total - 1 : null;
+    area.querySelectorAll(".regra").forEach((bloco) => {
+      bloco.hidden = Number(bloco.dataset.indice) !== state.etapaAtiva;
+    });
+
+    const dlg = el("dlg-etapa");
+    if (state.etapaAtiva == null) {
+      if (dlg.open) dlg.close();
+      return;
+    }
+    const regra = state.regras[state.etapaAtiva] || {};
+    const tipos = (state.esquema && state.esquema.regras) || {};
+    el("etapa-titulo").textContent = "Etapa " + (state.etapaAtiva + 1) + " de " + total + ": " +
+      ((tipos[regra.type] && tipos[regra.type].rotulo) || regra.type || "");
+    el("etapa-sub").textContent = state.nome || "—";
+    el("btn-etapa-anterior").disabled = state.etapaAtiva === 0;
+    el("btn-etapa-proxima").disabled = state.etapaAtiva >= total - 1;
+
+    // Erros desta etapa e os sem campo (ex.: "regra split_column: campo
+    // obrigatório Coluna", que o back recusa antes de saber o índice).
+    const erros = (state.erros || []).filter((e) => !e.campo ||
+      new RegExp("^rules\\." + state.etapaAtiva + "(\\.|$)").test(String(e.campo)));
+    const caixa = el("etapa-erros-lista");
+    caixa.hidden = !erros.length;
+    caixa.innerHTML = erros.length ? "<ul>" + erros.map((e) =>
+      "<li>" + (e.campo ? "<b>" + esc(e.campo) + "</b>: " : "") + esc(e.mensagem) + "</li>").join("") +
+      "</ul>" : "";
+  }
+
+  function abrirEtapa(indice) {
+    if (!state.nome || indice == null || indice < 0 || indice >= state.regras.length) return;
+    state.etapaAtiva = indice;
+    mostrarEtapaAtiva();
+    const dlg = el("dlg-etapa");
+    el("etapa-estado").textContent = el("form-estado").textContent;
+    if (!dlg.open) dlg.showModal();
+    renderEtapas();
+    const primeiro = el("campos-etapas").querySelector(
+      '.regra:not([hidden]) :is(input,select,textarea):not([disabled]):not([data-regra-tipo])');
+    if (primeiro) primeiro.focus();
+  }
+
+  function removerRegra(indice) {
+    if (indice < 0 || indice >= state.regras.length) return;
+    sincronizarTela();
+    state.regras.splice(indice, 1);
+    // Excluiu a etapa aberta: fecha o pop-up. Excluiu uma anterior: a
+    // aberta continua a mesma, uma posição acima.
+    if (state.etapaAtiva === indice) state.etapaAtiva = null;
+    else if (state.etapaAtiva != null && state.etapaAtiva > indice) state.etapaAtiva -= 1;
+    renderFormulario();
+    marcarPendente(true);
+    agendarSalvar();
+  }
+
+  function moverRegra(indice, direcao) {
+    const destino = indice + direcao;
+    if (destino < 0 || destino >= state.regras.length) return;
+    sincronizarTela();
+    const tmp = state.regras[indice];
+    state.regras[indice] = state.regras[destino];
+    state.regras[destino] = tmp;
+    // A etapa aberta acompanha a troca.
+    if (state.etapaAtiva === indice) state.etapaAtiva = destino;
+    else if (state.etapaAtiva === destino) state.etapaAtiva = indice;
+    renderFormulario();
+    marcarPendente(true);
+    agendarSalvar();
   }
 
   function adicionarRegra(tipo) {
@@ -663,6 +776,7 @@
     renderFormulario();
     marcarPendente(true);
     agendarSalvar();
+    abrirEtapa(state.regras.length - 1);
   }
 
   // --- coletar e sincronizar ---------------------------------------------
@@ -774,10 +888,13 @@
   // O pop-up cobre o formulário: o estado de salvamento é espelhado nele.
   function espelharEstado() {
     const origem = el("form-estado");
-    const destino = el("avancado-estado");
-    if (!origem || !destino) return;
-    destino.textContent = origem.textContent;
-    destino.classList.toggle("pendente", origem.classList.contains("pendente"));
+    if (!origem) return;
+    ["avancado-estado", "etapa-estado"].forEach((id) => {
+      const destino = el(id);
+      if (!destino) return;
+      destino.textContent = origem.textContent;
+      destino.classList.toggle("pendente", origem.classList.contains("pendente"));
+    });
   }
 
   function agendarSalvar() {
@@ -920,6 +1037,8 @@
       b.classList.toggle("com-erro", comErro.has(b.dataset.aba));
     });
     renderResumoAvancado();
+    renderEtapas();
+    if (el("dlg-etapa").open) mostrarEtapaAtiva();
   }
 
   function renderEstrutura(estrutura) {
@@ -968,6 +1087,7 @@
       state.filtroPublicado = dados.filtro_publicado || {};
       state.regras = dados.regras || [];
       state.variaveis = dados.variaveis || [];
+      state.etapaAtiva = null;
       state.filtroArvore = null;
       state.erroFiltro = null;
       state.publicado = Boolean(dados.tem_publicado) && !dados.tem_rascunho;
@@ -1234,6 +1354,7 @@
     const html = '<p class="ajuda-campo">' + esc(info[0]) + "</p><p>" + esc(info[1]) + "</p>";
     el("ajuda").innerHTML = html;
     el("ajuda-avancado").innerHTML = html;
+    el("ajuda-etapa").innerHTML = html;
   }
 
   function mostrarAjudaDoAlvo(evento) {
@@ -1295,29 +1416,15 @@
         return;
       }
 
-      const removerRegra = evento.target.closest("[data-remover-regra]");
-      if (removerRegra) {
-        sincronizarTela();
-        state.regras.splice(Number(removerRegra.dataset.removerRegra), 1);
-        renderFormulario();
-        marcarPendente(true);
-        agendarSalvar();
+      const botaoRemover = evento.target.closest("[data-remover-regra]");
+      if (botaoRemover) {
+        removerRegra(Number(botaoRemover.dataset.removerRegra));
         return;
       }
 
       const mover = evento.target.closest("[data-mover]");
       if (mover) {
-        sincronizarTela();
-        const i = Number(mover.dataset.mover);
-        const j = i + Number(mover.dataset.dir);
-        if (j >= 0 && j < state.regras.length) {
-          const tmp = state.regras[i];
-          state.regras[i] = state.regras[j];
-          state.regras[j] = tmp;
-          renderFormulario();
-          marcarPendente(true);
-          agendarSalvar();
-        }
+        moverRegra(Number(mover.dataset.mover), Number(mover.dataset.dir));
         return;
       }
 
@@ -1426,10 +1533,39 @@
       if (add) adicionarRegra(add.dataset.addRegra);
     });
 
-    // Etapas aplicadas: rola até a regra correspondente
+    // Etapas aplicadas: abrir, mover e excluir, como no Power Query
     el("etapas").addEventListener("click", (evento) => {
+      const mover = evento.target.closest("[data-mover-etapa]");
+      if (mover) {
+        moverRegra(Number(mover.dataset.moverEtapa), Number(mover.dataset.dir));
+        return;
+      }
+      const remover = evento.target.closest("[data-remover-etapa]");
+      if (remover) {
+        removerRegra(Number(remover.dataset.removerEtapa));
+        return;
+      }
       const item = evento.target.closest("[data-ir-regra]");
-      if (item) irParaRegra(Number(item.dataset.irRegra));
+      if (item) abrirEtapa(Number(item.dataset.irRegra));
+    });
+
+    el("btn-etapa-fechar").addEventListener("click", () => el("dlg-etapa").close());
+    el("btn-etapa-ok").addEventListener("click", () => el("dlg-etapa").close());
+    el("btn-etapa-anterior").addEventListener("click", () => abrirEtapa(state.etapaAtiva - 1));
+    el("btn-etapa-proxima").addEventListener("click", () => abrirEtapa(state.etapaAtiva + 1));
+    el("btn-etapa-excluir").addEventListener("click", () => {
+      if (state.etapaAtiva == null) return;
+      const nome = el("etapa-titulo").textContent;
+      if (!window.confirm("Excluir " + nome + "?")) return;
+      removerRegra(state.etapaAtiva);
+    });
+    el("dlg-etapa").addEventListener("close", () => {
+      if (state.pendente && state.nome) {
+        cancelarSalvamentoAgendado();
+        salvar(false);
+      }
+      state.etapaAtiva = null;
+      renderEtapas();
     });
 
     areas().forEach((area) => ligarEventosDaArea(area));

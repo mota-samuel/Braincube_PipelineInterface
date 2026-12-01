@@ -229,9 +229,22 @@ textarea:focus-visible{
 /* Etapas aplicadas */
 .etapas{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:3px}
 .etapas .fraco{font-size:12px;padding:4px 2px}
-.etapa-item{width:100%;text-align:left;font:inherit;font-size:12px;background:transparent;border:1px solid transparent;border-radius:5px;color:var(--texto,#e6edf3);padding:5px 7px;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.etapa-item:hover{background:rgba(255,255,255,.04);border-color:var(--borda,#1f2b38)}
-.etapa-item .n{color:var(--vazio,#4cc2ff);font-weight:600;margin-right:6px}
+/* Etapa: clicar abre o pop-up; subir/descer/excluir aparecem no hover/foco */
+.etapa-linha{display:flex;align-items:center;gap:4px;border-radius:5px;position:relative}
+.etapa-linha:hover,.etapa-linha:focus-within{background:rgba(255,255,255,.04)}
+.etapa-linha.ativa{background:rgba(76,194,255,.10)}
+.etapa-item{flex:1;min-width:0;display:flex;align-items:center;gap:6px;text-align:left;font:inherit;font-size:12px;background:transparent;border:1px solid transparent;border-radius:5px;color:var(--texto,#e6edf3);padding:5px 7px;cursor:pointer}
+.etapa-item .nome{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.etapa-item .n{color:var(--vazio,#4cc2ff);font-weight:600;flex:none}
+.etapa-item .engrenagem{color:var(--fraco,#7d8b9a);font-size:12px;flex:none;opacity:.6}
+.etapa-item:hover .engrenagem{opacity:1;color:var(--vazio,#4cc2ff)}
+.etapa-linha.com-erro .etapa-item .n{color:var(--erro,#ff6b6b)}
+.etapa-linha.com-erro .etapa-item .nome::after{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--erro,#ff6b6b);margin-left:6px;vertical-align:middle}
+.etapa-acoes{display:flex;gap:2px;flex:none;opacity:0;transition:opacity .1s}
+.etapa-linha:hover .etapa-acoes,.etapa-linha:focus-within .etapa-acoes{opacity:1}
+.etapa-acoes .item-acao{padding:2px 6px;align-self:center}
+.etapa-acoes .item-acao[disabled]{opacity:.3;cursor:not-allowed}
+@media (hover:none){.etapa-acoes{opacity:1}}
 
 /* Ajuda */
 .ajuda{font-size:12px}
@@ -291,6 +304,19 @@ textarea:focus-visible{
 .dlg-avancado .dica-salvar{flex:1;font-size:11px}
 .dlg-avancado .erros{max-height:110px;overflow:auto}
 
+/* Pop-up de etapa: sem abas, campos + ajuda. Só a etapa ativa aparece. */
+.dlg-etapa{width:min(900px,96vw);height:min(640px,90vh)}
+.dlg-etapa .avancado-corpo{grid-template-columns:minmax(0,1fr) 240px}
+.etapa-campos > .grupo{border:0;padding:0 2px}
+.etapa-campos > .grupo > h3,.etapa-campos #btn-add-regra,.etapa-campos .regras > .dica{display:none}
+.etapa-campos .regra{border:0;background:none;padding:0}
+.etapa-campos .regra-topo .item-acao{display:none}
+.etapa-campos .regra-topo .indice{display:none}
+.dlg-etapa .dlg-acoes{flex-wrap:wrap}
+
+/* Sem campos na coluna central: a pré-visualização ocupa o espaço */
+#campos[hidden] + .preview-topo,.campos[hidden] ~ .preview-topo{margin-top:0}
+
 /* Responsivo */
 @media (max-width:1280px){
   .layout{grid-template-columns:200px minmax(0,1fr) 260px}
@@ -301,6 +327,7 @@ textarea:focus-visible{
   .painel-ajuda{max-height:none}
 }
 @media (max-width:900px){
+  .dlg-etapa .avancado-corpo{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto}
   .avancado-corpo{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr) auto}
   .avancado-abas{flex-direction:row;flex-wrap:nowrap;overflow-x:auto;border-right:0;border-bottom:1px solid var(--borda,#1f2b38);padding:0 0 8px}
   .aba{white-space:nowrap}
