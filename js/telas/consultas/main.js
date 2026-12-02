@@ -44,6 +44,7 @@
  *   main.js        eventos e inicialização
  */
 import { montarMenu } from "../../componentes/menu.js";
+import { ligarPastas, prepararNovaConsulta } from "./pastas.js";
 import * as consultas from "../../servicos/consultas.js";
 import { abrir } from "./abrir.js";
 import { mostrarAjudaDoAlvo } from "./ajuda.js";
@@ -209,10 +210,7 @@ export function ligarEventosAvancado() {
 }
 
 export function ligarEventos() {
-  el("lista-publicadas").addEventListener("click", (evento) => {
-    const b = evento.target.closest("button[data-nome]");
-    if (b) abrir(b.dataset.nome);
-  });
+  ligarPastas();
 
   el("lista-rascunhos").addEventListener("click", (evento) => {
     const b = evento.target.closest("button[data-nome]");
@@ -283,6 +281,7 @@ export function ligarEventos() {
   el("btn-nova").addEventListener("click", () => {
     el("nova-erro").hidden = true;
     el("nova-nome").value = "";
+    prepararNovaConsulta();
     el("dlg-nova").showModal();
     el("nova-nome").focus();
   });
@@ -308,7 +307,7 @@ export function ligarEventos() {
     try {
       await consultas.criarRascunho(nome,
         "name: " + nome + "\nenabled: true\n\noutput:\n  file: saida/" +
-          nome + ".csv\n  columns: []\n");
+          nome + ".csv\n  columns: []\n", el("nova-pasta").value);
       el("dlg-nova").close();
       await carregarLista();
       await abrir(nome);

@@ -16,8 +16,14 @@ export const alteracoes = (nome) => obter(de(nome) + "/alteracoes");
 export const referencias = (nome) => obter(de(nome) + "/referencias");
 export const previsualizar = (nome, texto, limite) => enviar(de(nome) + "/preview", { texto, limite });
 
-export const criarRascunho = (nome, texto) => enviar(de(nome) + "/rascunho", { texto });
+export const criarRascunho = (nome, texto, pasta = "") => enviar(de(nome) + "/rascunho", { texto, pasta });
 export const descartarRascunho = (nome) => remover(de(nome) + "/rascunho");
 export const publicar = (nome) => enviar(de(nome) + "/publicar");
 export const duplicar = (origem, novoNome) => enviar(de(origem) + "/duplicar", { novo_nome: novoNome });
 export const excluir = (nome, forcar) => remover(de(nome) + (forcar ? "?forcar=1" : ""));
+export const mover = (nome, pasta) => enviar(de(nome) + "/mover", { pasta });
+
+/* Pastas (até 3 níveis): caminho com "/" ("Mensal/OEE"). */
+export const criarPasta = (caminho) => enviar("/queries/-/pastas", { caminho });
+export const renomearPasta = (de_, para) => substituir("/queries/-/pastas", { de: de_, para });
+export const excluirPasta = (caminho) => remover("/queries/-/pastas" + query({ caminho }));

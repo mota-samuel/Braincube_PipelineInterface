@@ -94,8 +94,15 @@
 
   <div class="layout">
     <aside class="col-lista" aria-label="Consultas">
-      <div class="col-topo"><h2>Publicadas</h2><span id="contagem-pub" class="fraco"></span></div>
-      <ul id="lista-publicadas" class="lista"></ul>
+      <input type="search" id="busca-consulta" class="busca-consulta" placeholder="Buscar consulta ou pasta" aria-label="Buscar consulta ou pasta">
+      <div class="col-topo" id="alvo-raiz" data-alvo-pasta="" title="Solte aqui para mover para a raiz">
+        <h2>Publicadas</h2>
+        <span class="col-topo-acoes">
+          <span id="contagem-pub" class="fraco"></span>
+          <button type="button" id="btn-nova-pasta" class="mini-pasta" title="Nova pasta">+ pasta</button>
+        </span>
+      </div>
+      <ul id="lista-publicadas" class="lista arvore"></ul>
       <div class="col-topo"><h2>Rascunhos</h2><span id="contagem-rasc" class="fraco"></span></div>
       <ul id="lista-rascunhos" class="lista"></ul>
     </aside>
@@ -225,10 +232,51 @@
       <input id="nova-nome" type="text" maxlength="80" autocomplete="off" required>
       <small class="fraco">Usado em jobs.queries e em compose. Não pode repetir nome existente.</small>
     </label>
+    <label class="campo">
+      <span>Pasta</span>
+      <select id="nova-pasta"></select>
+    </label>
     <div id="nova-erro" class="aviso erro" hidden></div>
     <div class="dlg-acoes">
       <button type="button" id="btn-nova-cancelar" class="botao-secundario">Cancelar</button>
       <button type="submit" class="botao">Criar</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dlg-pasta" class="dlg">
+  <form id="form-pasta" method="dialog" novalidate>
+    <h2 id="pasta-titulo">Nova pasta</h2>
+    <label class="campo">
+      <span>Nome</span>
+      <input id="pasta-nome" type="text" maxlength="40" autocomplete="off" required>
+      <small class="fraco">Até 3 níveis. Letras, números, espaço, - e _.</small>
+    </label>
+    <label class="campo" id="pasta-local" hidden>
+      <span>Dentro de</span>
+      <select id="pasta-pai"></select>
+    </label>
+    <div id="pasta-erro" class="aviso erro" hidden></div>
+    <div class="dlg-acoes">
+      <button type="button" id="btn-pasta-cancelar" class="botao-secundario">Cancelar</button>
+      <button type="submit" class="botao">Salvar</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dlg-mover" class="dlg">
+  <form id="form-mover" method="dialog" novalidate>
+    <h2>Mover consulta</h2>
+    <p class="fraco">Mover <b id="mover-nome"></b> para outra pasta. Jobs e composições continuam
+      funcionando: elas acham a consulta pelo nome.</p>
+    <label class="campo">
+      <span>Pasta</span>
+      <select id="mover-pasta"></select>
+    </label>
+    <div id="mover-erro" class="aviso erro" hidden></div>
+    <div class="dlg-acoes">
+      <button type="button" id="btn-mover-cancelar" class="botao-secundario">Cancelar</button>
+      <button type="submit" class="botao">Mover</button>
     </div>
   </form>
 </dialog>

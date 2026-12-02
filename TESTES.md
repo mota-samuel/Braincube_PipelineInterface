@@ -12,7 +12,7 @@ Cobrem a lógica pura, importando os módulos (`test/unit/*.test.mjs`):
 o núcleo (formatos pt-BR, escape, query string, papéis), o endereço da API
 (`config.js`), o editor visual de filtros, incluindo todos os exemplos da
 documentação de operadores do Braincube, o seletor de definições, os
-gráficos e o rodapé de métricas, as regras de agendamento da Agenda e a
+gráficos e o rodapé de métricas, as regras de agendamento da Agenda, a árvore de pastas das Consultas e a
 **arquitetura** (`arquitetura.test.mjs`: camadas, telas que não se importam,
 único `fetch`, nada em `window`, páginas com um só módulo de entrada).
 
