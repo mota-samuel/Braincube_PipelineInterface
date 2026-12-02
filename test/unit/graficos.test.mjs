@@ -1,9 +1,8 @@
 // Gráficos do Painel: SVG gerado por funções puras.
-const { test, describe } = require("node:test");
-const assert = require("node:assert/strict");
-const { carregar } = require("./carregar");
+import { test, describe } from "node:test";
+import assert from "node:assert/strict";
 
-const G = carregar("js/graficos.js").Graficos;
+import * as G from "../../js/componentes/graficos.js";
 const contar = (svg, re) => (svg.match(re) || []).length;
 const DIAS = [
   { data: "2026-11-29", ok: 10, falhas: 0, total: 10 },

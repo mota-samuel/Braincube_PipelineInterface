@@ -1,9 +1,8 @@
 // Conversão entre o JSON de filtro da API do Braincube e o editor visual.
-const { test, describe } = require("node:test");
-const assert = require("node:assert/strict");
-const { carregar } = require("./carregar");
+import { test, describe } from "node:test";
+import assert from "node:assert/strict";
 
-const FV = carregar("js/filtro-visual.js").FiltroVisual;
+import * as FV from "../../js/componentes/filtro-visual.js";
 const ida = (f) => FV.paraFiltro(FV.paraArvore(f));
 const gera = (op, textos, variavel = "Timestamp — mb15/d1500002") =>
   FV.paraFiltro({ tipo: "grupo", comb: "AND", itens: [{ tipo: "cond", variavel, op, textos }] });

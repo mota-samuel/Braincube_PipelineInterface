@@ -1,9 +1,8 @@
 // Rodapé da pré-visualização: tamanho, tempo por etapa e CPU.
-const { test, describe } = require("node:test");
-const assert = require("node:assert/strict");
-const { carregar } = require("./carregar");
+import { test, describe } from "node:test";
+import assert from "node:assert/strict";
 
-const MP = carregar("js/metricas-preview.js").MetricasPreview;
+import * as MP from "../../js/componentes/metricas-preview.js";
 const M = {
   total_s: 2.6, cpu_s: 0.65,
   etapas_s: { braincube: 2.1, processamento: 0.4, gravacao: 0.1 },

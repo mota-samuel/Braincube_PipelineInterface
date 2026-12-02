@@ -44,3 +44,18 @@ test("agenda e consultas mostram descrição, não caminhos do servidor", async 
   await expect(page.locator("#lista-publicadas button").first()).toBeVisible();
   expect(await page.locator("main").innerText()).not.toMatch(/config[\\/]queries|schedule\.yaml/);
 });
+
+test("admin troca a senha de um usuário pela tela", async ({ page, browser }) => {
+  // Usuário próprio do teste: o servidor é compartilhado com os outros testes.
+  await page.request.post("/api/v1/usuarios", { data: { usuario: "temporario", senha: "senha-antiga-1", papel: "usuario" } });
+  await page.goto("/usuarios.html");
+  page.once("dialog", (d) => d.accept("senha-nova-123"));
+  await page.locator('#lista button[data-acao="senha"][data-usuario="temporario"]').click();
+  await expect(page.locator("#aviso")).toContainText("Senha de temporario alterada");
+
+  const outra = await browser.newPage();
+  const login = await outra.request.post("/api/v1/login", { data: { usuario: "temporario", senha: "senha-nova-123" } });
+  expect(login.status()).toBe(200);
+  await outra.close();
+  await page.request.delete("/api/v1/usuarios/temporario");
+});

@@ -1,9 +1,8 @@
 // Busca e leitura de códigos do seletor de definitions.
-const { test } = require("node:test");
-const assert = require("node:assert/strict");
-const { carregar } = require("./carregar");
+import { test } from "node:test";
+import assert from "node:assert/strict";
 
-const DV = carregar("js/definicoes-visual.js").DefinicoesVisual;
+import * as DV from "../../js/componentes/definicoes-visual.js";
 const VARS = [
   { codigo: "mb15/d1500191", nome: "OEE - Fechamento Dia Ajinomoto - Linha O" },
   { codigo: "mb15/d1500002", nome: "Timestamp" },
