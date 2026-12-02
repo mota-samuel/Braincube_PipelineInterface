@@ -25,7 +25,15 @@ test("só uma pessoa edita: a outra visualiza, duplica e exporta, e vê o histó
   await ana.click("#btn-avancado-ok");
   expect(await esperarSalvar(ana)).toMatch(/rascunho salvo/);
   await expect(ana.locator("#historico")).toContainText("admin");
+  // histórico: chip no topo e aba nas Configurações avançadas
+  await expect(ana.locator(".resumo-historico")).toContainText("admin");
+  await ana.click(".resumo-historico");
+  await expect(ana.locator("#avancado-historico")).toBeVisible();
+  await expect(ana.locator("#campos-avancados")).toBeHidden();
   await expect(ana.locator("#historico .hist-oque")).toHaveText("editou: Quantidade para trás");
+  await ana.click('[data-aba="window"]');
+  await expect(ana.locator("#campos-avancados")).toBeVisible();
+  await ana.click("#btn-avancado-ok");
 
   // Dev abre a mesma consulta: modo leitura
   await entrar(dev, DEV);

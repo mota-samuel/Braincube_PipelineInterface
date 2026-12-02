@@ -342,6 +342,12 @@ textarea:focus-visible{
 .aba{font:inherit;font-size:12px;text-align:left;background:transparent;border:1px solid transparent;border-radius:6px;color:var(--texto);padding:7px 9px;cursor:pointer;display:flex;align-items:center;gap:6px}
 .aba:hover{background:var(--hover)}
 .aba[aria-selected="true"]{background:var(--selecao);color:var(--texto);font-weight:600;border-color:var(--destaque)}
+.aba-historico{margin-top:6px;border-top:1px solid var(--borda);border-radius:0 0 6px 6px;padding-top:9px}
+.avancado-historico{overflow:auto;min-height:0;padding-right:4px}
+.avancado-historico h3{margin:0 0 2px;font-size:13px}
+.avancado-historico>.fraco{margin:0 0 10px;font-size:12px}
+.avancado-historico .hist-lista{max-height:none}
+.resumo-historico .v{font-family:inherit}
 .aba.com-erro::after{content:"";width:6px;height:6px;border-radius:50%;background:var(--erro);margin-left:auto;flex:none}
 .avancado-campos{overflow:auto;min-height:0;padding-right:4px}
 .avancado-campos > .grupo{border:0;padding:0 2px}

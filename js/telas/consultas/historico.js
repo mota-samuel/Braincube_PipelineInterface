@@ -1,3 +1,5 @@
+import { renderResumoAvancado } from "./avancado.js";
+import { state } from "./contexto.js";
 /* Card "Histórico": quem criou, última alteração e alterações recentes. */
 import { dataHora } from "../../nucleo/formatos.js";
 import { criar, porId } from "../../nucleo/html.js";
@@ -33,6 +35,8 @@ function linha(rotulo, registro, vazio) {
 }
 
 export function renderHistorico(h) {
+  state.historico = h || null;
+  renderResumoAvancado();
   const alvo = porId("historico");
   alvo.replaceChildren();
   if (!h) {

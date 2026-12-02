@@ -1,8 +1,11 @@
+import { dataHora } from "../../nucleo/formatos.js";
 import * as FiltroVisual from "../../componentes/filtro-visual.js";
 import { el, esc, gruposAvancados, state } from "./contexto.js";
 import { idDoCampo } from "./controles.js";
 
 // --- configurações avançadas (pop-up) ----------------------------------
+
+export const ABA_HISTORICO = "historico";
 
 export function renderAbasAvancadas() {
   const nav = el("avancado-abas");
@@ -14,7 +17,9 @@ export function renderAbasAvancadas() {
     if (el("dlg-avancado").open) el("dlg-avancado").close();
     return;
   }
-  if (!grupos.some((g) => g.id === state.abaAvancada)) state.abaAvancada = grupos[0].id;
+  if (state.abaAvancada !== ABA_HISTORICO && !grupos.some((g) => g.id === state.abaAvancada)) {
+    state.abaAvancada = grupos[0].id;
+  }
 
   const comErro = gruposComErro();
   nav.innerHTML = grupos.map((g) => {
@@ -23,7 +28,10 @@ export function renderAbasAvancadas() {
       (comErro.has(g.id) ? " com-erro" : "") + '" data-aba="' + esc(g.id) + '"' +
       ' aria-selected="' + ativa + '" tabindex="' + (ativa ? "0" : "-1") + '">' +
       esc(g.titulo) + "</button>";
-  }).join("");
+  }).join("") +
+    // Histórico: só leitura, depois das abas de configuração.
+    '<button type="button" role="tab" id="aba-historico" class="aba aba-historico" data-aba="' + ABA_HISTORICO + '"' +
+    ' aria-selected="' + (state.abaAvancada === ABA_HISTORICO) + '" tabindex="-1">Histórico</button>';
   selecionarAba(state.abaAvancada, false);
 }
 
@@ -35,6 +43,9 @@ export function selecionarAba(id, focar) {
     b.tabIndex = ativa ? 0 : -1;
     if (ativa && focar) b.focus();
   });
+  const historico = id === ABA_HISTORICO;
+  el("campos-avancados").hidden = historico;
+  el("avancado-historico").hidden = !historico;
   el("campos-avancados").querySelectorAll(":scope > .grupo").forEach((sec) => {
     sec.hidden = sec.dataset.grupo !== id;
   });
@@ -48,7 +59,7 @@ export function abrirAvancado(id) {
   el("avancado-estado").textContent = el("form-estado").textContent;
   const dlg = el("dlg-avancado");
   if (!dlg.open) dlg.showModal();
-  const primeiro = el("campos-avancados")
+  const primeiro = state.abaAvancada === ABA_HISTORICO ? null : el("campos-avancados")
     .querySelector(':scope > .grupo:not([hidden]) :is(input,select,textarea):not([disabled])');
   if (primeiro) primeiro.focus();
 }
@@ -93,10 +104,17 @@ export function renderResumoAvancado() {
     add("compose", "composição", v["compose.base.query"] + (juncoes ? " + " + juncoes : ""));
   }
 
+  // Chip do histórico: quem alterou por último e quando (abre a aba).
+  const ultima = state.historico && state.historico.ultima;
+  if (ultima) {
+    itens.push([ABA_HISTORICO, "histórico", (ultima.usuario ? ultima.usuario + " · " : "") + dataHora(ultima.ts)]);
+  }
+
   const comErro = gruposComErro();
   alvo.hidden = !itens.length;
   alvo.innerHTML = itens.map(([grupo, rotulo, valor]) =>
     '<button type="button" class="resumo-item' + (comErro.has(grupo) ? " com-erro" : "") +
+    (grupo === ABA_HISTORICO ? " resumo-historico" : "") +
     '" data-abrir-aba="' + esc(grupo) + '"><span class="r">' + esc(rotulo) +
     '</span><span class="v">' + esc(valor) + "</span></button>").join("");
 }

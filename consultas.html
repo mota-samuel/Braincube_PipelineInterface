@@ -144,12 +144,7 @@
       <footer id="preview-metricas" class="preview-metricas" aria-label="Tamanho, tempo e processamento da execução" hidden></footer>
     </section>
 
-    <aside class="col-direita" aria-label="Histórico, propriedades, etapas e ajuda">
-      <section class="painel">
-        <h2>Histórico</h2>
-        <div id="historico" class="historico" aria-live="polite"></div>
-      </section>
-
+    <aside class="col-direita" aria-label="Propriedades, etapas e ajuda">
       <section class="painel">
         <h2>Propriedades</h2>
         <div id="estrutura" class="estrutura"></div>
@@ -188,6 +183,11 @@
     <div class="avancado-corpo">
       <nav id="avancado-abas" class="avancado-abas" role="tablist" aria-orientation="vertical"></nav>
       <div id="campos-avancados" class="campos avancado-campos"></div>
+      <section id="avancado-historico" class="avancado-historico" aria-labelledby="aba-historico" hidden>
+        <h3>Histórico</h3>
+        <p class="fraco">Quem criou e alterou esta consulta, e o que mudou. Só leitura.</p>
+        <div id="historico" class="historico" aria-live="polite"></div>
+      </section>
       <aside class="avancado-ajuda">
         <h3>Ajuda</h3>
         <div id="ajuda-avancado" class="ajuda" aria-live="polite">
