@@ -1,4 +1,5 @@
 import { sessao } from "../../nucleo/sessao.js";
+import { exigirPermissao } from "../../componentes/acesso.js";
 import { ligarEdicao } from "./edicao.js";
 import { ligarExportacao } from "./exportar.js";
 import { trocarExtensao } from "./tipo-arquivo.js";
@@ -328,8 +329,10 @@ export function ligarEventos() {
   });
 }
 
-export function iniciar() {
+export async function iniciar() {
   montarMenu();
+  // Operador, Admin e Desenvolvedor. User não usa esta tela.
+  if (!(await exigirPermissao("consultas", "Consultas"))) return;
   sessao().then((s) => { state.usuario = s.usuario; renderLista(); }).catch(() => {});
   ligarEdicao(abrir);
   ligarExportacao();

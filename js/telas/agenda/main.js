@@ -9,6 +9,7 @@
  * agendamento), lista, formulario, acoes e main (eventos).
  */
 import { montarMenu } from "../../componentes/menu.js";
+import { pode, sessao } from "../../nucleo/sessao.js";
 import { abrirExecucao, alternarAtivo, excluir, executar } from "./acoes.js";
 import { el, state } from "./contexto.js";
 import { abrirFormulario, atualizarCamposFrequencia, consultasSelecionadas, renderConsultas, salvar } from "./formulario.js";
@@ -53,6 +54,7 @@ export function ligarEventos() {
     if (!job) return;
 
     const acao = botao.dataset.acao;
+    if (acao !== "executar" && !state.podeEditar) return;
     if (acao === "editar") abrirFormulario(job);
     else if (acao === "pausar") alternarAtivo(job);
     else if (acao === "executar") abrirExecucao(job);
@@ -60,8 +62,17 @@ export function ligarEventos() {
   });
 }
 
-export function iniciar() {
+export async function iniciar() {
   montarMenu();
+  try {
+    state.podeEditar = pode(await sessao(), "agenda.editar");
+  } catch (_) {
+    state.podeEditar = false;
+  }
+  el("btn-novo").hidden = !state.podeEditar;
+  el("vazio").textContent = state.podeEditar
+    ? 'Nenhum job cadastrado. Use "Novo job" para criar o primeiro.'
+    : "Nenhum job cadastrado.";
   ligarEventos();
   carregar();
   carregarExecucoes();

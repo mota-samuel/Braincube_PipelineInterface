@@ -91,6 +91,10 @@ def main() -> None:
     usuarios = RepositorioUsuarios(raiz / "usuarios.json")
     usuarios.criar("admin", "senha-admin-e2e", "admin")
     usuarios.criar("leitor", "senha-leitor-e2e", "usuario")
+    try:  # nível Operador (back com os níveis de acesso)
+        usuarios.criar("opera", "senha-opera-e2e", "operador")
+    except Exception:
+        pass
     try:  # papel e tela de Configuração (back com o nível desenvolvedor)
         from src.ambiente.aplicacao.servico import ServicoConfiguracao
         from src.ambiente.infraestrutura.repositorio import RepositorioInstancia

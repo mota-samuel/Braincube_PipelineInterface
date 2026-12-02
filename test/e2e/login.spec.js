@@ -1,5 +1,5 @@
 const { test, expect } = require("@playwright/test");
-const { ADMIN, LEITOR, entrar, vigiarErros } = require("./apoio");
+const { ADMIN, LEITOR, OPERADOR, entrar, vigiarErros } = require("./apoio");
 
 test("senha errada mostra o aviso e não entra", async ({ page }) => {
   await page.goto("/login.html");
@@ -29,9 +29,37 @@ test("admin entra, vê o menu completo com o ícone e sai", async ({ page }) => 
   expect(erros).toEqual([]);
 });
 
-test("usuário comum não vê as telas de admin e a API recusa", async ({ page }) => {
+test("nível User: Painel e Agenda, onde só roda consultas", async ({ page }) => {
+  const erros = vigiarErros(page);
   await entrar(page, LEITOR);
-  await expect(page.locator(".menu-itens a:visible")).toHaveText([/Painel/]);
-  const resposta = await page.request.get("/api/v1/queries");
-  expect(resposta.status()).toBe(403);
+  await expect(page.locator(".menu-itens a:visible")).toHaveText([/Painel/, /Agenda/]);
+  await expect(page.locator("#menu-usuario")).toHaveText("leitor (User)");
+  expect((await page.request.get("/api/v1/queries")).status()).toBe(403);
+
+  await page.goto("/agenda.html");
+  await expect(page.locator("#corpo-jobs tr").first()).toBeVisible();
+  await expect(page.locator("#btn-novo")).toBeHidden();
+  await expect(page.locator('#corpo-jobs [data-acao="executar"]').first()).toBeVisible();
+  await expect(page.locator('#corpo-jobs [data-acao="editar"]')).toHaveCount(0);
+  await expect(page.locator('#corpo-jobs [data-acao="excluir"]')).toHaveCount(0);
+  await page.locator('#corpo-jobs [data-acao="executar"]').first().click();
+  await expect(page.locator("#dlg-executar")).toBeVisible();
+  await page.click("#btn-exec-cancelar");
+
+  await page.goto("/consultas.html");
+  await expect(page.locator(".acesso-negado")).toContainText("Seu nível (User) não tem acesso");
+  expect(erros).toEqual([]);
+});
+
+test("nível Operador: Agenda e Consultas completas, sem Usuários", async ({ page }) => {
+  await entrar(page, OPERADOR);
+  await expect(page.locator(".menu-itens a:visible")).toHaveText([/Painel/, /Agenda/, /Consultas/]);
+  await page.goto("/agenda.html");
+  await expect(page.locator("#btn-novo")).toBeVisible();
+  await expect(page.locator('#corpo-jobs [data-acao="editar"]').first()).toBeVisible();
+  await page.goto("/consultas.html");
+  await expect(page.locator("#lista-publicadas li").first()).toBeVisible();
+  expect((await page.request.get("/api/v1/usuarios")).status()).toBe(403);
+  await page.goto("/usuarios.html");
+  await expect(page.locator("#restrito")).toBeVisible();
 });

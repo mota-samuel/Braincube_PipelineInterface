@@ -60,7 +60,7 @@ test("tela de usuários protege a conta do desenvolvedor", async ({ page }) => {
   await entrar(page, ADMIN);
   await page.goto("/usuarios.html");
   const linha = page.locator("#lista tr", { hasText: "dev" });
-  await expect(linha).toContainText("desenvolvedor");
+  await expect(linha).toContainText("Desenvolvedor");
   await expect(linha).toContainText("gerenciado no servidor");
   await expect(linha.locator("button")).toHaveCount(0);
 });

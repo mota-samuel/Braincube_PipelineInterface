@@ -1,11 +1,11 @@
 /* Menu lateral compartilhado.
  *
  * Injeta o menu na página (chamado pelo main.js de cada tela), marca o item
- * da pagina atual e esconde itens restritos a admin quando o papel nao
- * permite. Nao exige alteracao no HTML das paginas, alem da tag <script>.
+ * da pagina atual e mostra só os itens que o nível da pessoa permite
+ * (permissões vindas da sessão). Nao exige alteracao no HTML das paginas, alem da tag <script>.
  */
 import { esc } from "../nucleo/html.js";
-import { ehAdmin, ehDesenvolvedor, sessao } from "../nucleo/sessao.js";
+import { pode, rotuloNivel, sessao } from "../nucleo/sessao.js";
 import { sair } from "../servicos/identidade.js";
 
 // Ícones em SVG (traço herda a cor do texto) para o menu recolhido
@@ -26,10 +26,10 @@ const ICONES = {
 
 const ITENS = [
   { href: "index.html", titulo: "Painel", icone: ICONES.painel },
-  { href: "agenda.html", titulo: "Agenda", icone: ICONES.agenda, soAdmin: true },
-  { href: "consultas.html", titulo: "Consultas", icone: ICONES.consultas, soAdmin: true },
-  { href: "usuarios.html", titulo: "Usuários", icone: ICONES.usuarios, soAdmin: true },
-  { href: "configuracao.html", titulo: "Configuração", icone: ICONES.configuracao, soDev: true },
+  { href: "agenda.html", titulo: "Agenda", icone: ICONES.agenda, permissao: "agenda.ver" },
+  { href: "consultas.html", titulo: "Consultas", icone: ICONES.consultas, permissao: "consultas" },
+  { href: "usuarios.html", titulo: "Usuários", icone: ICONES.usuarios, permissao: "usuarios" },
+  { href: "configuracao.html", titulo: "Configuração", icone: ICONES.configuracao, permissao: "configuracao" },
 ];
 
 // Menu recolhido (só a faixa de ícones): preferência guardada no navegador.
@@ -57,9 +57,8 @@ function criar() {
     return (
       '<a href="' + item.href + '"' +
       (ativo ? ' aria-current="page"' : "") +
-      (item.soAdmin ? ' data-so-admin="1"' : "") +
-      // Só para desenvolvedor: escondido até a sessão confirmar o papel.
-      (item.soDev ? ' data-so-dev="1" hidden' : "") +
+      // Restrito: escondido até a sessão confirmar a permissão.
+      (item.permissao ? ' data-permissao="' + esc(item.permissao) + '" hidden' : "") +
       ' title="' + esc(item.titulo) + '">' +
       '<span class="icone">' + item.icone + "</span>" +
       '<span class="rotulo">' + esc(item.titulo) + "</span>" +
@@ -126,19 +125,13 @@ export async function montarMenu() {
 
   try {
     const atual = await sessao();
-    rotulo.textContent = atual.usuario + " (" + atual.papel + ")";
-    rotulo.title = atual.usuario;
+    const nivel = atual.nivel || rotuloNivel(atual.papel);
+    rotulo.textContent = atual.usuario + " (" + nivel + ")";
+    rotulo.title = atual.usuario + " · nível " + nivel;
 
-    if (!ehAdmin(atual.papel)) {
-      menu.querySelectorAll("[data-so-admin]").forEach((el) => {
-        el.hidden = true;
-      });
-    }
-    if (ehDesenvolvedor(atual.papel)) {
-      menu.querySelectorAll("[data-so-dev]").forEach((el) => {
-        el.hidden = false;
-      });
-    }
+    menu.querySelectorAll("[data-permissao]").forEach((el) => {
+      el.hidden = !pode(atual, el.dataset.permissao);
+    });
   } catch (_) {
     // O núcleo HTTP já redireciona para o login em 401. Sem sessao, o menu
     // continua visivel apenas com os itens publicos.
