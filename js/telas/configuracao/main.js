@@ -51,14 +51,26 @@ const SECOES = [
     ],
   },
   {
-    id: "servidor", titulo: "Servidor e pastas", fonte: "servidor", largo: true,
-    descricao: "settings.yaml: pastas, servidor do painel, sessão e cookies",
+    // As duas seções abaixo gravam no settings.yaml (seção "servidor" da API).
+    id: "pastas", titulo: "Pastas e execução", fonte: "servidor", largo: true,
+    descricao: "settings.yaml: onde ficam dados, saídas, estado e consultas",
     campos: [
-      { chave: "data_dir", caminho: true, rotulo: "Pasta de dados (saídas e estado)", tipo: "text" },
+      { chave: "data_dir", caminho: true, rotulo: "Pasta de dados", tipo: "text" },
+      { chave: "saida_dir", caminho: true, rotulo: "Pasta de saída (arquivos das consultas; vazio: dados/output)", tipo: "text", dentroDosDados: "output" },
+      { chave: "estado_dir", caminho: true, rotulo: "Pasta de estado (usuários, rascunhos, agenda; vazio: dados/state)", tipo: "text", dentroDosDados: "state" },
       { chave: "consultas_dir", caminho: true, rotulo: "Pasta das consultas", tipo: "text", dica: "config/queries" },
       { chave: "api.frontend_dir", caminho: true, rotulo: "Pasta do front (vazio: não servir)", tipo: "text" },
-      { chave: "api.arquivo_usuarios", caminho: true, rotulo: "Arquivo de usuários (vazio: na pasta de dados)", tipo: "text" },
+      { chave: "api.arquivo_usuarios", caminho: true, rotulo: "Arquivo de usuários (vazio: na pasta de estado)", tipo: "text" },
       { chave: "max_workers", rotulo: "Consultas em paralelo", tipo: "number", min: 1, max: 32 },
+    ],
+    nota: "Ao mudar a pasta de estado, copie antes o conteúdo da antiga para a nova: sem o seu usuário lá, " +
+      "a gravação é recusada. Ao mudar a pasta de saída, os próximos arquivos vão para a nova; " +
+      "quem lê os antigos (Power BI, composições) precisa apontar para ela.",
+  },
+  {
+    id: "servidor", titulo: "Servidor do painel", fonte: "servidor", largo: true,
+    descricao: "settings.yaml: endereço, sessão, cookies, CORS e HTTPS",
+    campos: [
       { chave: "api.host", rotulo: "Endereço do servidor", tipo: "text", dica: "0.0.0.0 (rede) ou 127.0.0.1 (só esta máquina)" },
       { chave: "api.porta", rotulo: "Porta", tipo: "number", min: 1, max: 65535 },
       { chave: "api.sessao_horas", rotulo: "Duração da sessão (h)", tipo: "number", min: 1, max: 720, passo: 0.5 },
@@ -161,7 +173,12 @@ function montarSecao(def) {
       nome.append(" ", selo);
     }
     const input = criarEntrada(c, valores[c.chave]);
-    const padrao = def.fonte === "servidor" ? ((visao.servidor || {}).padroes || {})[c.chave] : undefined;
+    let padrao = def.fonte === "servidor" ? ((visao.servidor || {}).padroes || {})[c.chave] : undefined;
+    // Saída e estado vazios ficam dentro da pasta de dados: mostra onde.
+    if (c.dentroDosDados) {
+      const dados = valores.data_dir || ((visao.servidor || {}).padroes || {}).data_dir;
+      if (dados) padrao = String(dados).replace(/[\\/]+$/, "") + "/" + c.dentroDosDados;
+    }
     if (padrao != null && (valores[c.chave] == null || valores[c.chave] === "") && c.tipo !== "checkbox" && c.tipo !== "select") {
       input.placeholder = "padrão: " + padrao;
     }
@@ -171,8 +188,9 @@ function montarSecao(def) {
     grade.append(rotulo);
   });
   cartao.append(grade);
+  if (def.nota) cartao.append(criar("p", "cfg-nota fraco", def.nota));
 
-  if (def.fonte === "servidor") {
+  if (def.id === "servidor") {
     const https = estadoHttps((visao.servidor || {}).https);
     const linha = criar("p", "cfg-https", https.texto);
     linha.dataset.tipo = https.tipo;
@@ -291,7 +309,7 @@ function montar() {
     pendentes.length ? "Aguardando reinício do serviço para valer: " + pendentes.join(", ") +
       ". Reinicie o run_scheduler_loop.bat (se a porta ou o endereço mudarem, o painel passa a abrir no novo endereço)." : "",
     obsoletos.length ? "O settings.yaml ainda tem " + obsoletos.join(", ") +
-      ", que já não são lidos (ficam nas seções Braincube e Ambiente) e serão removidos ao salvar Servidor e pastas." : "",
+      ", que já não são lidos (ficam nas seções Braincube e Ambiente) e serão removidos ao salvar Pastas e execução ou Servidor do painel." : "",
   ]);
   $("btn-reiniciar").hidden = !pendentes.length;
   if (!document.getElementById("fusos")) {
@@ -325,7 +343,7 @@ function coletar(cartao) {
     const input = linha.querySelector("[data-novo]");
     if (!input.hidden && input.value) segredos[nome] = input.value;
   });
-  return { secao: def.id, titulo: def.titulo, valores, segredos };
+  return { secao: def.fonte === "servidor" ? "servidor" : def.id, cartao: def.id, titulo: def.titulo, valores, segredos };
 }
 
 async function testar(cartao) {
@@ -382,9 +400,10 @@ $("form-confirmar").addEventListener("submit", async (evento) => {
     });
     $("dlg-confirmar").close();
     const secao = pendente.secao;
+    const cartao = pendente.cartao || secao;
     pendente = null;
     montar();
-    const r = document.querySelector('[data-secao="' + secao + '"] .cfg-resultado');
+    const r = document.querySelector('[data-secao="' + cartao + '"] .cfg-resultado');
     if (r) {
       const pendentes = secao === "servidor" ? ((visao.servidor || {}).pendente_reinicio || []) : [];
       r.className = "cfg-resultado ok";
