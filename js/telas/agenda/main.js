@@ -1,3 +1,13 @@
+/* Tela de agenda: cria, edita, pausa e exclui jobs do schedule.yaml,
+ * além de disparar uma consulta isolada e acompanhar o resultado.
+ *
+ * Toda validação séria acontece no backend. Aqui só evitamos enviar
+ * formulário claramente inválido, para a mensagem de erro vir do lugar
+ * que é fonte de verdade.
+ *
+ * Módulos: contexto (estado), agendamento (regras puras do texto de
+ * agendamento), lista, formulario, acoes e main (eventos).
+ */
 import { montarMenu } from "../../componentes/menu.js";
 import { abrirExecucao, alternarAtivo, excluir, executar } from "./acoes.js";
 import { el, state } from "./contexto.js";

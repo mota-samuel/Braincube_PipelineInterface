@@ -121,7 +121,7 @@ function criar() {
 export async function montarMenu() {
   const menu = criar();
 
-  const sair = menu.querySelector("#menu-sair");
+  const botaoSair = menu.querySelector("#menu-sair");
   const rotulo = menu.querySelector("#menu-usuario");
 
   try {
@@ -145,8 +145,8 @@ export async function montarMenu() {
     rotulo.textContent = "";
   }
 
-  sair.addEventListener("click", async () => {
-    sair.disabled = true;
+  botaoSair.addEventListener("click", async () => {
+    botaoSair.disabled = true;
     try {
       await sair();
     } catch (_) {

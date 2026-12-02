@@ -31,7 +31,7 @@ test("usuários lista admin e leitor", async ({ page }) => {
 test("ícones e cache dos arquivos do front", async ({ request }) => {
   const svg = await request.get("/img/icone.svg");
   expect(svg.headers()["content-type"]).toBe("image/svg+xml");
-  const js = await request.get("/js/consultas.js");
+  const js = await request.get("/js/telas/consultas/main.js");
   expect(js.headers()["cache-control"]).toBe("no-cache");
   expect((await request.get("/favicon.ico")).headers()["content-type"]).toBe("image/x-icon");
 });
