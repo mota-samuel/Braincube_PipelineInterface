@@ -10,6 +10,7 @@ import { dataHora } from "../../nucleo/formatos.js";
 import { sessao } from "../../nucleo/sessao.js";
 import { montarMenu } from "../../componentes/menu.js";
 import { reiniciar } from "../../componentes/reinicio.js";
+import { ligarTestes } from "./testes.js";
 import * as configuracao from "../../servicos/configuracao.js";
 const $ = (id) => document.getElementById(id);
 
@@ -441,6 +442,7 @@ async function iniciar() {
   }
   $("conteudo").hidden = false;
   montar();
+  ligarTestes();
   $("btn-reiniciar").addEventListener("click", async (evento) => {
     evento.target.disabled = true;
     if (!(await reiniciar())) evento.target.disabled = false;

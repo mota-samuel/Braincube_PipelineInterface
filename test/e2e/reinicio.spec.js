@@ -22,11 +22,11 @@ async function simularReinicio(page) {
   return () => pedidos;
 }
 
-test("admin reinicia pelo painel e a página recarrega quando o serviço volta", async ({ page }) => {
+test("admin reinicia pelo menu lateral e a página recarrega quando o serviço volta", async ({ page }) => {
   await entrar(page, ADMIN);
   const pedidos = await simularReinicio(page);
   await page.goto("/index.html");
-  const botao = page.locator("#btn-reiniciar");
+  const botao = page.locator("#menu-reiniciar");
   await expect(botao).toBeVisible();
 
   page.once("dialog", (d) => d.accept());
@@ -42,8 +42,8 @@ test("cancelar a confirmação não pede o reinício", async ({ page }) => {
   const pedidos = await simularReinicio(page);
   await page.goto("/index.html");
   page.once("dialog", (d) => d.dismiss());
-  await page.click("#btn-reiniciar");
-  await expect(page.locator("#btn-reiniciar")).toBeEnabled();
+  await page.click("#menu-reiniciar");
+  await expect(page.locator("#menu-reiniciar")).toBeEnabled();
   expect(pedidos()).toBe(0);
 });
 
@@ -51,7 +51,7 @@ test("usuário comum não vê o botão e a API recusa", async ({ page }) => {
   await entrar(page, LEITOR);
   await page.goto("/index.html");
   await expect(page.locator("#status-conexao")).toHaveText("Scheduler ativo");
-  await expect(page.locator("#btn-reiniciar")).toBeHidden();
+  await expect(page.locator("#menu-reiniciar")).toBeHidden();
   expect((await page.request.post("/api/v1/servico/reiniciar", { data: {} })).status()).toBe(403);
 });
 
@@ -65,4 +65,13 @@ test("configuração oferece reiniciar quando há alteração pendente", async (
   await page.click('#form-confirmar button[type="submit"]');
   await expect(page.locator("#aviso-reinicio-bloco")).toBeVisible();
   await expect(page.locator("#aviso-reinicio-bloco #btn-reiniciar")).toBeVisible();
+});
+
+test("o botão de reiniciar fica no menu lateral de todas as telas", async ({ page }) => {
+  await entrar(page, ADMIN);
+  for (const tela of ["/index.html", "/agenda.html", "/consultas.html", "/usuarios.html"]) {
+    await page.goto(tela);
+    await expect(page.locator("#menu-reiniciar"), tela).toBeVisible();
+  }
+  await expect(page.locator(".painel-filtros #btn-reiniciar")).toHaveCount(0);
 });

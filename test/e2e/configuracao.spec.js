@@ -97,3 +97,35 @@ test("servidor e pastas: edita o settings.yaml e avisa o que precisa de reiníci
   expect(api.servidor.valores.max_workers).toBe(3);
   expect(api.servidor.valores["api.origens_cors"]).toEqual(["http://estacao:5500", "https://bi.exemplo"]);
 });
+
+test("Dev executa os testes e vê as falhas", async ({ page }) => {
+  let estado = { situacao: "nunca" };
+  let consultas = 0;
+  await page.route(/\/api\/v1\/configuracao\/testes$/, (rota) => {
+    if (rota.request().method() === "POST") {
+      estado = { situacao: "executando", usuario: "dev", inicio: "2026-12-02T13:00:00" };
+      return rota.fulfill({ status: 202, json: estado });
+    }
+    if (estado.situacao === "executando" && ++consultas >= 2) {
+      estado = {
+        situacao: "falhou", usuario: "dev", inicio: "2026-12-02T13:00:00", fim: "2026-12-02T13:01:40",
+        total: 10, passaram: 7, falhas: 1, erros: 1, pulados: 1, duracao_s: 100,
+        lista_falhas: [
+          { teste: "test_quebra", arquivo: "test/test_x.py", tipo: "falha", mensagem: "AssertionError: valor errado", detalhe: "assert 'a' == 'b'" },
+          { teste: "test_fixture", arquivo: "test/test_x.py", tipo: "erro", mensagem: "fixture 'y' not found", detalhe: "" },
+        ],
+      };
+    }
+    return rota.fulfill({ json: estado });
+  });
+  await entrar(page, DEV);
+  await page.goto("/configuracao.html");
+  await expect(page.locator("#testes-estado")).toContainText("Nenhuma execução");
+  await page.click("#btn-testes");
+  await expect(page.locator("#btn-testes")).toHaveText("Executando…");
+  await expect(page.locator("#testes-estado")).toContainText("1 falha e 1 erro", { timeout: 10000 });
+  await expect(page.locator("#testes-estado")).toContainText("7 de 10 passaram");
+  await expect(page.locator(".testes-falha")).toHaveCount(2);
+  await expect(page.locator(".testes-falha").first()).toContainText("valor errado");
+  await expect(page.locator("#btn-testes")).toBeEnabled();
+});
