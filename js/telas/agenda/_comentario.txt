@@ -1,0 +1,7 @@
+/* Tela de agenda: cria, edita, pausa e exclui jobs do schedule.yaml,
+ * além de disparar uma consulta isolada e acompanhar o resultado.
+ *
+ * Toda validação séria acontece no backend. Aqui só evitamos enviar
+ * formulário claramente inválido, para a mensagem de erro vir do lugar
+ * que é fonte de verdade.
+ */
