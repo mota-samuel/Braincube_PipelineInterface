@@ -1,4 +1,4 @@
-/* Estado do HTTPS na seção "Servidor e pastas": o que está valendo agora. */
+/* Estado do HTTPS na seção "Servidor do painel": o que está valendo agora. */
 import { dataBr } from "../../nucleo/formatos.js";
 
 /* {texto, tipo: "ok" | "aviso" | "erro" | "neutro"} a partir de visao.servidor.https. */
