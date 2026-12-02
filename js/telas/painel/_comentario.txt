@@ -1,0 +1,5 @@
+/* Painel: indicadores do dia, execução ao vivo, gráficos, jobs e eventos.
+ *
+ * Os gráficos vêm de js/graficos.js (SVG gerado por funções puras). Aqui
+ * ficam a busca dos dados, o filtro de dia (que vale para tudo abaixo dele),
+ * o tooltip e a atualização periódica. */
