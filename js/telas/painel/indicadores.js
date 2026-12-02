@@ -1,5 +1,6 @@
 import { $, G, compacto, dataBr, estado, num, pct } from "./contexto.js";
 import { largura } from "./graficos.js";
+import { textoVazao, vazao } from "./vazao.js";
 
 /* ── indicadores ─────────────────────────────────────────────── */
 
@@ -51,7 +52,11 @@ export function pintarIndicadores() {
     $("kpi-duracao-nota").textContent = "";
   }
 
-  const comLinhas = registros.filter((r) => r.linhas != null);
-  $("kpi-linhas").textContent = comLinhas.length ? compacto(comLinhas.reduce((s, r) => s + Number(r.linhas), 0)) : "–";
-  $("kpi-linhas-nota").textContent = comLinhas.length ? "em " + comLinhas.length + " execuções" : "";
+  // Vazão: linhas por segundo de execução, no dia selecionado.
+  const v = vazao(registros);
+  $("kpi-linhas").textContent = textoVazao(v.porSegundo);
+  $("kpi-linhas-nota").textContent = v.execucoes
+    ? compacto(v.linhas) + " linhas em " + num(v.execucoes) + (v.execucoes === 1 ? " execução" : " execuções")
+    : "";
+  $("kpi-linhas-nota").title = v.execucoes ? "tempo de execução somado: " + G.duracao(v.segundos) : "";
 }

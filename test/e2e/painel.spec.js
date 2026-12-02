@@ -23,6 +23,9 @@ test("painel mostra indicadores, gráficos e tabelas", async ({ page }) => {
 
   await expect(page.locator("#kpi-total")).toHaveText(String(d.historico.total));
   await expect(page.locator("#kpi-falha")).toHaveText(String(d.historico.falhas));
+  await expect(page.locator("#kpi-linhas")).toHaveText(/^[0-9][0-9.,]*( mil| mi)?$/);
+  await expect(page.locator("#kpi-linhas-nota")).toContainText("linhas em");
+  await expect(page.locator(".indicador-rotulo", { hasText: "Linhas por segundo" })).toBeVisible();
   await expect(page.locator(".graf-coluna")).toHaveCount(14);
   await expect(page.locator(".graf-ponto")).toHaveCount(d.historico.registros.length);
   await expect(page.locator(".graf-barra")).toHaveCount(d.duracoes.jobs.length);
