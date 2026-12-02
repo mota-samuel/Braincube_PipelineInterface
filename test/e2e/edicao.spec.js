@@ -54,15 +54,18 @@ test("só uma pessoa edita: a outra visualiza, duplica e exporta, e vê o histó
   const recusa = await dev.request.put(`/api/v1/queries/${NOME}/form`, { data: { valores: form.valores, regras: form.regras, filtro: form.filtro } });
   expect(recusa.status()).toBe(423);
 
-  // exportar: escolhe a versão e baixa o YAML
+  // exportar dados: tipo do arquivo e origem (última execução)
   await dev.click("#btn-exportar");
   await expect(dev.locator("#dlg-exportar")).toBeVisible();
-  await dev.check('#form-exportar input[value="rascunho"]');
-  const [download] = await Promise.all([dev.waitForEvent("download"), dev.click('#form-exportar button[type="submit"]')]);
-  expect(download.suggestedFilename()).toBe(`${NOME}_rascunho.yaml`);
-  const conteudo = require("fs").readFileSync(await download.path(), "utf8");
-  expect(conteudo).toContain(`name: ${NOME}`);
-  expect(conteudo).toMatch(/lookback: 21/);
+  await expect(dev.locator("#exportar-formato")).toHaveValue("csv");
+  await expect(dev.locator("#exportar-formato option")).toHaveCount(7);
+  await expect(dev.locator("#exportar-ultima")).toContainText(".csv");
+  await dev.selectOption("#exportar-formato", "json");
+  const [download] = await Promise.all([dev.waitForEvent("download"), dev.click("#btn-exportar-ok")]);
+  expect(download.suggestedFilename()).toBe(`${NOME}.json`);
+  const registros = JSON.parse(require("fs").readFileSync(await download.path(), "utf8"));
+  expect(registros).toHaveLength(3);
+  await expect(dev.locator("#dlg-exportar")).toBeHidden();
 
   // Ana sai da consulta: a edição fica livre e o Dev assume ao reabrir
   await ana.click('#lista-publicadas button[data-nome="oee_dia_mb15"]');

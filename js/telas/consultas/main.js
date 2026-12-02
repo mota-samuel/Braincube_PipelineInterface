@@ -1,6 +1,7 @@
 import { sessao } from "../../nucleo/sessao.js";
 import { ligarEdicao } from "./edicao.js";
 import { ligarExportacao } from "./exportar.js";
+import { trocarExtensao } from "./tipo-arquivo.js";
 import { renderHistorico } from "./historico.js";
 /* Editor de consultas por formulário.
  *
@@ -92,6 +93,11 @@ export function ligarEventosDaArea(area) {
       marcarPendente(true);
       agendarSalvar();
       return;
+    }
+    // A extensão do arquivo acompanha o tipo escolhido (o back faz o mesmo).
+    if (evento.target.matches('[data-chave="output.format"]')) {
+      const arquivo = qs('[data-chave="output.file"]');
+      if (arquivo && arquivo.value) arquivo.value = trocarExtensao(arquivo.value, evento.target.value);
     }
     aplicarDependencias();
     marcarPendente(true);

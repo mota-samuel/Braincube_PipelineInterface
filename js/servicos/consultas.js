@@ -1,5 +1,5 @@
 /* Consultas: lista, formulário, rascunho, pré-visualização, publicação e catálogo. */
-import { enviar, obter, query, remover, removerAoSair, segmento, substituir } from "../nucleo/http.js";
+import { baixar, enviar, obter, query, remover, removerAoSair, segmento, substituir } from "../nucleo/http.js";
 
 const de = (nome) => "/queries/" + segmento(nome);
 
@@ -21,6 +21,9 @@ export const descartarRascunho = (nome) => remover(de(nome) + "/rascunho");
 export const publicar = (nome) => enviar(de(nome) + "/publicar");
 export const duplicar = (origem, novoNome) => enviar(de(origem) + "/duplicar", { novo_nome: novoNome });
 export const excluir = (nome, forcar) => remover(de(nome) + (forcar ? "?forcar=1" : ""));
+// Dados: tipo atual e última saída; download no formato pedido.
+export const infoDados = (nome) => obter(de(nome) + "/dados");
+export const baixarDados = (nome, formato, origem) => baixar(de(nome) + "/dados", { formato, origem });
 export const mover = (nome, pasta) => enviar(de(nome) + "/mover", { pasta });
 
 /* Edição exclusiva: pegar (ou saber quem edita), renovar e liberar. */
