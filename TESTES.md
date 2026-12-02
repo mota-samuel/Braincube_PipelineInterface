@@ -8,10 +8,13 @@ Precisa do [Node.js](https://nodejs.org) 22 ou mais novo.
 npm test
 ```
 
-Cobrem a lógica pura: o endereço da API (`config.js`), a conversão do
-editor visual de filtros (`js/filtro-visual.js`), incluindo todos os
-exemplos da documentação de operadores do Braincube, e os gráficos do
-Painel (`js/graficos.js`: escala, colunas, linha do tempo, durações).
+Cobrem a lógica pura, importando os módulos (`test/unit/*.test.mjs`):
+o núcleo (formatos pt-BR, escape, query string, papéis), o endereço da API
+(`config.js`), o editor visual de filtros, incluindo todos os exemplos da
+documentação de operadores do Braincube, o seletor de definições, os
+gráficos e o rodapé de métricas, as regras de agendamento da Agenda e a
+**arquitetura** (`arquitetura.test.mjs`: camadas, telas que não se importam,
+único `fetch`, nada em `window`, páginas com um só módulo de entrada).
 
 ## Testes de ponta a ponta (navegador de verdade)
 

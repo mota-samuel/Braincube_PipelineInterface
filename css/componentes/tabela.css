@@ -1,0 +1,15 @@
+/* Componente: tabelas e etiquetas de situação. */
+/* ── tabela de jobs ── */
+table{width:100%; border-collapse:collapse; font-size:13px}
+th,td{text-align:left; padding:7px 10px; border-bottom:1px solid var(--borda); vertical-align:top}
+th{
+  color:var(--fraco); font-weight:500; font-size:11px; text-transform:uppercase;
+  letter-spacing:.05em;
+}
+tbody tr:hover{background:var(--superficie-2)}
+.tag{display:inline-block; padding:1px 8px; border-radius:10px; font-size:11px; font-weight:600}
+.tag.ok{background:var(--ok-fundo); color:var(--ok)}
+.tag.falha,.tag.erro{background:var(--erro-fundo); color:var(--erro)}
+.tag.executando{background:var(--aviso-fundo); color:var(--exec)}
+.tag.vazia{background:var(--info-fundo); color:var(--vazio)}
+.tag.nunca{background:var(--hover); color:var(--fraco)}

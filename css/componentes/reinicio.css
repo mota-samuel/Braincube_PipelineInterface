@@ -1,0 +1,16 @@
+/* Componente: botão e aviso de reinício do serviço. */
+/* ── reinício do serviço (Painel e Configuração) ── */
+.botao-reiniciar{
+  background:var(--card); color:var(--texto); border:1px solid var(--borda); border-radius:6px;
+  padding:6px 12px; font:inherit; font-size:12px; cursor:pointer;
+}
+.botao-reiniciar:hover{border-color:var(--erro); color:var(--erro)}
+.botao-reiniciar:disabled{opacity:.55; cursor:default}
+.reinicio-aviso{
+  position:fixed; right:16px; bottom:16px; z-index:200; max-width:min(420px, calc(100vw - 32px));
+  background:var(--card); color:var(--texto); border:1px solid var(--borda); border-left:4px solid var(--exec);
+  border-radius:8px; box-shadow:0 8px 24px var(--sombra); padding:10px 14px; font-size:13px;
+}
+.reinicio-aviso[data-tipo="ok"]{border-left-color:var(--ok)}
+.reinicio-aviso[data-tipo="erro"]{border-left-color:var(--erro); color:var(--erro-texto)}
+.reinicio-aviso[hidden]{display:none}

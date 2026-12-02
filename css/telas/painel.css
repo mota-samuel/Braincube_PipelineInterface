@@ -2,6 +2,25 @@
  *
  * Cores dos gráficos validadas para daltonismo (verde-azulado x vermelho x
  * azul); a falha sempre tem uma segunda pista além da cor. */
+
+/* Herdado do estilo antigo e ainda aplicado (antes das regras do painel,
+ * como na cascata original): legenda e #eventos. */
+.legenda{display:flex; gap:14px; margin-top:8px; font-size:11px; color:var(--fraco)}
+.legenda span{display:flex; align-items:center; gap:5px}
+.legenda i{width:9px; height:9px; border-radius:2px; display:inline-block}
+/* ── eventos ── */
+#eventos{
+  background:var(--card); border:1px solid var(--borda); border-radius:8px;
+  padding:10px 14px; font:12px/1.75 ui-monospace, Consolas, monospace;
+  max-height:360px; overflow:auto;
+}
+#eventos div{white-space:pre-wrap; word-break:break-word}
+#eventos .h{color:var(--fraco)}
+#eventos .c{color:var(--vazio)}
+#eventos .w{color:var(--exec)}
+#eventos .e{color:var(--erro)}
+#eventos .vazio{color:var(--fraco); font-family:inherit}
+
 :root {
   --graf-ok: #0b8068;
   --graf-falha: #cf222e;

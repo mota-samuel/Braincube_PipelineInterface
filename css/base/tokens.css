@@ -1,0 +1,19 @@
+/* Tokens: todas as cores e superfícies da aplicação. */
+:root{
+  /* Tema claro, inspirado na interface do Braincube: superfícies brancas
+   * sobre fundo cinza-claro, amarelo para destaque/seleção e azul para
+   * dados, links e foco. Todas as cores da aplicação vêm daqui. */
+  color-scheme: light;
+  --bg:#eef1f4; --card:#ffffff; --painel:#ffffff; --card2:#f6f8fa; --superficie-2:#f6f8fa;
+  --campo:#ffffff; --borda:#d5dbe1; --texto:#1f2328; --fraco:#5d6874; --neutro:#8c959f;
+  --hover:rgba(31,35,40,.05);
+  --vazio:#2563c9;            /* acento azul: links, títulos de seção, foco, dados */
+  --destaque:#f5c22b;         /* amarelo: botão principal, item ativo */
+  --selecao:#fff1c2;          /* fundo de item selecionado */
+  --texto-sobre-destaque:#1f2328;
+  --ok:#1a7f37; --ok-fundo:#dafbe1;
+  --erro:#cf222e; --erro-fundo:#ffebe9; --erro-texto:#a40e26;
+  --exec:#9a6700; --aviso-fundo:#fff8e1; --aviso-texto:#6b4e00;
+  --info-fundo:#ddf4ff; --grupo2:#8250df; --grupo2-fundo:#fbf8ff;
+  --sombra:rgba(15,23,42,.18); --veu:rgba(15,23,42,.35);
+}
