@@ -1,0 +1,233 @@
+/* Painel (index.html): indicadores, gráficos SVG e tabelas.
+ *
+ * Cores dos gráficos validadas para daltonismo (verde-azulado x vermelho x
+ * azul); a falha sempre tem uma segunda pista além da cor. */
+
+/* Herdado do estilo antigo e ainda aplicado (antes das regras do painel,
+ * como na cascata original): legenda e #eventos. */
+.legenda{display:flex; gap:14px; margin-top:8px; font-size:11px; color:var(--fraco)}
+.legenda span{display:flex; align-items:center; gap:5px}
+.legenda i{width:9px; height:9px; border-radius:2px; display:inline-block}
+/* ── eventos ── */
+#eventos{
+  background:var(--card); border:1px solid var(--borda); border-radius:8px;
+  padding:10px 14px; font:12px/1.75 ui-monospace, Consolas, monospace;
+  max-height:360px; overflow:auto;
+}
+#eventos div{white-space:pre-wrap; word-break:break-word}
+#eventos .h{color:var(--fraco)}
+#eventos .c{color:var(--vazio)}
+#eventos .w{color:var(--exec)}
+#eventos .e{color:var(--erro)}
+#eventos .vazio{color:var(--fraco); font-family:inherit}
+
+:root {
+  --graf-ok: #0b8068;
+  --graf-falha: #cf222e;
+  --graf-dado: #2563c9;
+  --graf-grade: #e6eaee;
+}
+
+.painel { display: flex; flex-direction: column; gap: 16px; padding-bottom: 48px }
+
+/* Os títulos de seção do estilo global (caixa-alta pequena) não valem aqui. */
+.painel h2 {
+  margin: 0; font-size: 14px; font-weight: 600; color: var(--texto);
+  text-transform: none; letter-spacing: 0; display: block;
+}
+
+/* O estilo global de <header> (linha e espaçamento) é do cabeçalho antigo. */
+.painel header { border: 0; padding: 0; margin: 0 }
+
+/* ── topo ── */
+.painel-topo {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 16px;
+  border: 0; padding: 0; margin: 0;
+}
+.painel-titulo { flex: 1 1 260px; min-width: 0 }
+.painel-titulo h1 { font-size: 22px; font-weight: 700; margin: 0; letter-spacing: -.01em }
+.painel-sub { margin: 2px 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-size: 12px }
+.conexao {
+  display: inline-flex; align-items: center; gap: 6px; font-weight: 600;
+  padding: 2px 10px 2px 8px; border-radius: 99px; background: var(--hover); color: var(--fraco);
+}
+.conexao::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--neutro) }
+.conexao[data-estado="online"] { background: var(--ok-fundo); color: var(--ok) }
+.conexao[data-estado="online"]::before { background: var(--ok) }
+.conexao[data-estado="offline"] { background: var(--erro-fundo); color: var(--erro-texto) }
+.conexao[data-estado="offline"]::before { background: var(--erro) }
+#agora { font-variant-numeric: tabular-nums }
+
+.painel-filtros { display: flex; align-items: center; gap: 16px; flex-wrap: wrap }
+.filtro { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--fraco); font-weight: 600 }
+.filtro select { font-size: 13px; padding: 6px 10px; min-width: 130px }
+.painel-logos { display: flex; align-items: center; gap: 14px }
+.painel-logos img { height: 34px; width: auto; display: block }
+
+/* ── execução ao vivo ── */
+.cartao-vivo {
+  background: var(--card); border: 1px solid var(--borda); border-radius: 12px;
+  padding: 14px 18px; display: flex; flex-direction: column; gap: 10px;
+}
+.vivo-cabecalho { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-size: 14px }
+.vivo-indicador { width: 10px; height: 10px; border-radius: 50%; background: var(--neutro); flex: none }
+.cartao-vivo.ativo .vivo-indicador { background: var(--exec); box-shadow: 0 0 0 0 rgba(154,103,0,.5); animation: pulso 1.6s infinite }
+.cartao-vivo.ocioso .vivo-indicador { background: var(--ok) }
+@keyframes pulso { 70% { box-shadow: 0 0 0 8px rgba(154,103,0,0) } 100% { box-shadow: 0 0 0 0 rgba(154,103,0,0) } }
+@media (prefers-reduced-motion: reduce) { .cartao-vivo.ativo .vivo-indicador { animation: none } }
+.vivo-barra { height: 8px; background: var(--superficie-2); border-radius: 99px; overflow: hidden }
+.vivo-barra > i { display: block; height: 100%; width: 0; background: var(--graf-ok); border-radius: 99px; transition: width .4s ease }
+.vivo-consultas { display: flex; flex-wrap: wrap; gap: 6px }
+.vivo-consultas:empty { display: none }
+.chip {
+  display: inline-flex; align-items: center; gap: 6px; max-width: 100%;
+  font-size: 12px; padding: 3px 10px; border-radius: 99px;
+  border: 1px solid var(--borda); background: var(--superficie-2); color: var(--texto);
+}
+.chip::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--neutro); flex: none }
+.chip.ok::before { background: var(--graf-ok) }
+.chip.erro::before { background: var(--graf-falha) }
+.chip.executando::before { background: var(--exec) }
+.chip .meta { font-size: 11px }
+.chip.erro { border-color: var(--erro); background: var(--erro-fundo) }
+
+/* ── indicadores ── */
+.indicadores { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px }
+.indicador {
+  background: var(--card); border: 1px solid var(--borda); border-radius: 12px;
+  padding: 14px 16px; display: flex; flex-direction: column; gap: 2px; min-width: 0;
+}
+.painel .indicador-rotulo { font-size: 12px; font-weight: 600; color: var(--fraco) }
+.indicador-valor { font-size: 28px; font-weight: 700; line-height: 1.2; letter-spacing: -.01em; color: var(--texto) }
+.indicador-nota { font-size: 12px; color: var(--fraco); min-height: 18px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.indicador-nota .sobe { color: var(--ok) }
+.indicador-nota .desce { color: var(--erro) }
+.indicador-spark { margin-top: auto; padding-top: 6px; height: 38px }
+.indicador-spark svg { display: block; height: 32px }
+.indicador.alerta { border-color: var(--erro); box-shadow: inset 3px 0 0 var(--erro) }
+.indicador.alerta .indicador-valor { color: var(--erro-texto) }
+
+.segmentada { display: flex; gap: 2px; height: 8px; margin-top: 10px }
+.segmentada > i { display: block; border-radius: 99px; min-width: 4px }
+.segmentada.vazia { background: var(--superficie-2); border-radius: 99px }
+
+/* ── blocos e gráficos ── */
+.graficos-grade { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(460px, 100%), 1fr)); gap: 16px }
+.bloco {
+  background: var(--card); border: 1px solid var(--borda); border-radius: 12px;
+  padding: 16px 18px; min-width: 0; display: flex; flex-direction: column; gap: 12px;
+}
+.bloco-largo { grid-column: 1 / -1 }
+.bloco-topo { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 10px 16px }
+.bloco-sub { margin: 2px 0 0; font-size: 12px; color: var(--fraco) }
+
+.legenda { list-style: none; margin: 0; padding: 0; display: flex; gap: 14px; font-size: 12px; color: var(--fraco) }
+.legenda li { display: flex; align-items: center; gap: 6px }
+.chave { width: 10px; height: 10px; border-radius: 3px; display: inline-block }
+.chave.ok { background: var(--graf-ok) }
+.chave.falha { background: var(--graf-falha) }
+.chave-ponto { width: 9px; height: 9px; border-radius: 50%; display: inline-block }
+.chave-ponto.ok { background: var(--graf-ok) }
+.chave-faixa { width: 18px; height: 8px; border-radius: 99px; background: var(--graf-ok); display: inline-block }
+.chave-x { color: var(--graf-falha); font-weight: 700; font-size: 15px; line-height: 1; font-style: normal }
+
+.grafico-area { min-height: 120px; transition: opacity .2s }
+.grafico-area.recarregando { opacity: .55 }
+.graf { display: block; max-width: 100%; height: auto; overflow: visible; font-family: inherit }
+.graf-grade { stroke: var(--graf-grade); stroke-width: 1 }
+.graf-base { stroke: var(--neutro); stroke-width: 1 }
+.graf-faixa-linha { stroke: var(--graf-grade); stroke-width: 1 }
+.graf-eixo { font-size: 11px; fill: var(--fraco); font-variant-numeric: tabular-nums }
+.graf-eixo.forte { fill: var(--texto); font-weight: 700 }
+.graf-rotulo { font-size: 12px; fill: var(--texto) }
+.graf-valor { font-size: 12px; fill: var(--fraco); font-variant-numeric: tabular-nums }
+.graf-intervalo { stroke: var(--neutro); stroke-width: 1.5 }
+.graf-alvo { fill: transparent }
+.graf-faixa { fill: var(--selecao) }
+.graf-marca { cursor: default; outline: none }
+.graf-coluna { cursor: pointer }
+.graf-marca:hover path, .graf-marca:hover rect:not(.graf-alvo):not(.graf-faixa),
+.graf-marca:focus-visible path, .graf-marca:focus-visible rect:not(.graf-alvo):not(.graf-faixa) { filter: brightness(1.12) }
+.graf-coluna:hover .graf-alvo, .graf-barra:hover .graf-alvo { fill: var(--hover) }
+.graf-marca:focus-visible .graf-alvo { stroke: var(--vazio); stroke-width: 1.5 }
+.graf-ponto circle, .graf-ponto g { transform-box: fill-box; transform-origin: center }
+.graf-ponto:hover circle:not(.graf-alvo), .graf-ponto:focus-visible circle:not(.graf-alvo) { transform: scale(1.25) }
+.graf-grupo:hover .graf-alvo, .graf-grupo:focus-visible .graf-alvo { fill: var(--hover) }
+.graf-vazio {
+  display: grid; place-items: center; min-height: 120px; color: var(--fraco); font-size: 13px;
+  border: 1px dashed var(--borda); border-radius: 10px;
+}
+
+/* ── tooltip ── */
+.tooltip {
+  position: fixed; z-index: 100; pointer-events: none; max-width: 300px;
+  background: var(--card); color: var(--texto); border: 1px solid var(--borda);
+  border-radius: 8px; box-shadow: 0 8px 24px var(--sombra); padding: 8px 10px; font-size: 12px;
+}
+.tooltip .tt-titulo { font-size: 11px; color: var(--fraco); margin-bottom: 4px }
+.tooltip .tt-linha { display: flex; justify-content: space-between; gap: 16px; line-height: 1.6 }
+.tooltip .tt-linha span { color: var(--fraco) }
+.tooltip .tt-linha b { font-weight: 700; font-variant-numeric: tabular-nums; text-align: right; word-break: break-word }
+
+/* ── tabelas ── */
+.tabela-rolagem { overflow-x: auto; margin: 0 -18px; padding: 0 18px }
+.altura-limitada { max-height: 380px; overflow-y: auto }
+.tabela-painel { width: 100%; border-collapse: collapse; font-size: 13px }
+.tabela-painel th {
+  position: sticky; top: 0; background: var(--card); z-index: 1;
+  font-size: 12px; text-transform: none; letter-spacing: 0; color: var(--fraco); font-weight: 600;
+}
+.tabela-painel th, .tabela-painel td { padding: 9px 10px; border-bottom: 1px solid var(--borda); vertical-align: middle }
+.tabela-painel .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap }
+.tabela-painel td.hora { font-variant-numeric: tabular-nums; color: var(--fraco); white-space: nowrap }
+.tabela-painel .job-nome { font-weight: 600 }
+.tabela-painel .job-erro { color: var(--erro-texto); font-size: 12px; margin-top: 2px; max-width: 46ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.tabela-painel .job-agenda { color: var(--fraco); font-size: 12px }
+.tabela-painel .proxima b { font-weight: 600 }
+.tabela-painel .proxima span { display: block; color: var(--fraco); font-size: 12px }
+.tabela-painel .vazio-linha td { text-align: center; color: var(--fraco); padding: 22px }
+
+.status {
+  display: inline-flex; align-items: center; gap: 5px; white-space: nowrap;
+  padding: 2px 9px 2px 7px; border-radius: 99px; font-size: 12px; font-weight: 600;
+  background: var(--hover); color: var(--fraco);
+}
+.status .ico { font-size: 11px; line-height: 1 }
+.status.ok { background: var(--ok-fundo); color: var(--ok) }
+.status.falha, .status.erro { background: var(--erro-fundo); color: var(--erro-texto) }
+.status.executando { background: var(--aviso-fundo); color: var(--exec) }
+
+.segmento { display: inline-flex; border: 1px solid var(--borda); border-radius: 8px; overflow: hidden }
+.segmento button {
+  background: var(--card); border: 0; border-left: 1px solid var(--borda); padding: 5px 12px;
+  font: inherit; font-size: 12px; color: var(--fraco); cursor: pointer;
+}
+.segmento button:first-child { border-left: 0 }
+.segmento button[aria-pressed="true"] { background: var(--selecao); color: var(--texto); font-weight: 600 }
+
+/* ── eventos ── */
+.eventos-filtros { display: flex; gap: 8px; flex-wrap: wrap }
+.eventos-filtros input {
+  background: var(--campo); border: 1px solid var(--borda); border-radius: 6px;
+  padding: 5px 9px; font: inherit; font-size: 12px; min-width: 170px;
+}
+.eventos {
+  max-height: 380px; overflow: auto; border: 1px solid var(--borda); border-radius: 8px;
+  font: 12px/1.6 ui-monospace, Consolas, monospace; background: var(--superficie-2);
+}
+.evento { display: grid; grid-template-columns: auto auto 1fr; gap: 10px; padding: 5px 10px; border-bottom: 1px solid var(--borda) }
+.evento:last-child { border-bottom: 0 }
+.evento .h { color: var(--fraco) }
+.evento .n { font-weight: 700; font-size: 10.5px; padding: 1px 6px; border-radius: 4px; background: var(--hover); color: var(--fraco); align-self: start }
+.evento.w .n { background: var(--aviso-fundo); color: var(--aviso-texto) }
+.evento.e .n { background: var(--erro-fundo); color: var(--erro-texto) }
+.evento .m { white-space: pre-wrap; word-break: break-word }
+.evento .c { color: var(--vazio) }
+.eventos .aviso-eventos { padding: 8px 10px; color: var(--fraco); font-family: "Segoe UI", system-ui, sans-serif }
+
+@media (max-width: 600px) {
+  .indicador-valor { font-size: 24px }
+  .painel-logos { display: none }
+  .evento { grid-template-columns: auto 1fr }
+  .evento .n { display: none }
+}

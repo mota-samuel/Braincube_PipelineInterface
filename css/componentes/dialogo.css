@@ -1,0 +1,28 @@
+/* Componente: diálogos (<dialog class="dlg">). */
+.dlg {
+  border: 1px solid var(--borda); border-radius: 12px; padding: 0;
+  background: var(--painel, var(--card)); color: var(--texto);
+  width: min(420px, 92vw);
+}
+.dlg::backdrop { background: var(--veu) }
+.dlg form { padding: 20px; display: flex; flex-direction: column; gap: 14px }
+.dlg h2 { margin: 0; font-size: 15px }
+.dlg .campo { display: flex; flex-direction: column; gap: 5px }
+.dlg .campo span {
+  font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--fraco);
+}
+.dlg .campo select {
+  font: inherit; font-size: 13px; padding: 8px 10px; border-radius: 6px;
+  border: 1px solid var(--borda); background: var(--campo); color: var(--texto);
+}
+.dlg .nota { margin: 0; font-size: 12px; color: var(--fraco); line-height: 1.45 }
+.dlg-acoes { display: flex; justify-content: flex-end; gap: 8px }
+.dlg-acoes .botao {
+  background:var(--destaque); border: 0; border-radius: 6px; color: var(--texto-sobre-destaque);
+  padding: 8px 14px; font: inherit; font-weight: 600; cursor: pointer;
+}
+.dlg-acoes .botao:disabled { opacity: .5; cursor: default }
+.dlg-acoes .botao-secundario {
+  background: transparent; border: 1px solid var(--borda); border-radius: 6px;
+  color: var(--texto); padding: 8px 12px; font: inherit; font-size: 12px; cursor: pointer;
+}

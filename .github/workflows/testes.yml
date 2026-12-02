@@ -13,7 +13,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - run: node --test "test/unit/*.test.js"
+      - run: node --test "test/unit/*.test.js" "test/unit/*.test.mjs"
 
   ponta-a-ponta:
     # Navegador de verdade contra a API real do back (repositório público).

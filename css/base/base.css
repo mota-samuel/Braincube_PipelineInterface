@@ -1,0 +1,56 @@
+/* Base: reset, corpo, títulos, campos simples e utilitários. */
+*{box-sizing:border-box}
+
+body{
+  margin:0; padding:20px; background:var(--bg); color:var(--texto);
+  font:14px/1.55 "Segoe UI", system-ui, sans-serif;
+}
+
+
+/* ── cabeçalho ── */
+header{
+  display:flex; align-items:center; gap:18px; padding-bottom:14px;
+  border-bottom:1px solid var(--borda); margin-bottom:18px;
+}
+header img{height:38px; width:auto; display:block}
+#cabecalho{flex:1; min-width:0}
+h1{font-size:17px; margin:0; font-weight:600}
+#agora{color:var(--fraco); font-variant-numeric:tabular-nums; font-size:12px}
+#offline{display:none; color:var(--erro); font-size:12px}
+#usuario{
+  color:var(--fraco); font-size:12px; display:flex; align-items:center; gap:10px;
+}
+#usuario button{
+  background:transparent; border:1px solid var(--borda); color:var(--fraco);
+  border-radius:6px; padding:4px 10px; font:inherit; font-size:12px; cursor:pointer;
+}
+#usuario button:hover{color:var(--texto); border-color:var(--neutro)}
+
+h2{
+  font-size:11px; text-transform:uppercase; letter-spacing:.08em; color:var(--fraco);
+  margin:24px 0 10px; font-weight:600; display:flex; align-items:center; gap:12px;
+}
+h2 select{margin-left:auto}
+
+select{
+  background:var(--card); color:var(--texto); border:1px solid var(--borda);
+  border-radius:6px; padding:5px 9px; font:inherit; font-size:12px;
+}
+
+
+/* textos auxiliares */
+.erro{border-left-color:var(--erro)}
+.meta{color:var(--fraco); font-size:12px}
+.erro{color:var(--erro); font-size:12px; margin-top:6px; word-break:break-word}
+
+/* Estrutura comum das páginas sem CSS próprio.
+
+ * O afastamento lateral vem de body.com-menu em menu.css, que substitui o
+ padding-left do body. agenda.css e consultas.css ainda somam 20px dentro
+ de .conteudo; sem isso o texto cola na borda do menu.
+
+ [hidden] com !important porque .form-linha define display e venceria o
+ atributo hidden em blocos que precisam ser ocultados. */
+.conteudo { max-width: none; margin: 0; padding: 20px 20px 40px }
+
+[hidden] { display: none !important }

@@ -2,7 +2,9 @@
 
 Painel web que consome a API do Braincube ETL.
 
-HTML, CSS e JavaScript puros. Sem npm, sem build, sem dependências.
+HTML, CSS e JavaScript puros, em módulos ES nativos. Sem build: o
+navegador carrega os arquivos como estão. O `npm` só é usado nos testes.
+Organização e regras em [`ARQUITETURA.md`](ARQUITETURA.md).
 
 ## Como o front é servido
 
@@ -18,58 +20,46 @@ api:
   sessao_horas: 12
 ```
 
-`frontend_dir` é relativo à raiz do repositório do ETL. Clone este
-repositório ao lado dele:
+`frontend_dir` é relativo à raiz do repositório do ## Primeiro acesso
 
-```
-BrainCube_ETL/
-├── src/
-├── config/
-└── frontend/          <- este repositório
-```
-
-## Instalação
+No repositório do ETL, crie o primeiro usuário e suba o serviço:
 
 ```powershell
-git clone <url-deste-repo> frontend
+.\.venv\Scripts\python.exe -m src.usuarios --usuario seu_nome --papel desenvolvedor
 ```
 
-Depois, no repositório do ETL:
-
 ```powershell
-.\.venv\Scripts\python.exe -m src.auth --usuario seu_nome
-```
-
-Cole o hash em `config/auth.yaml` e suba:
-
-```powershell
-.\.venv\Scripts\python.exe -m src.scheduler --servidor
+.\run_scheduler_loop.bat
 ```
 
 Acesse `http://localhost:8765/`.
 
-## Estrutura
+## Telas
 
-| Arquivo | Responsabilidade |
-|---|---|
-| `index.html` | estrutura do painel |
-| `login.html` | autenticação |
-| `config.js` | URL base da API |
-| `css/estilo.css` | tema e layout |
-| `js/api.js` | cliente HTTP e redirecionamento em 401 |
-| `js/app.js` | lógica do painel e gráficos em SVG |
+| Página | Quem acessa | O que faz |
+|---|---|---|
+| `index.html` | todos | painel: execução ao vivo, indicadores, gráficos, jobs, eventos; reiniciar serviço (admin) |
+| `agenda.html` | admin | jobs do `schedule.yaml` e execução manual |
+| `consultas.html` | admin | editor de consultas, pré-visualização e publicação |
+| `usuarios.html` | admin | usuários, papéis e senhas |
+| `configuracao.html` | desenvolvedor | Braincube, e-mail, Teams, ambiente e `settings.yaml` |
+| `login.html` | todos | entrada |
 
 ## Contrato consumido
 
-| Rota | Retorno |
+Todas as rotas ficam em `js/servicos/`, uma função por chamada:
+
+| Serviço | Rotas |
 |---|---|
-| `GET /api/v1/sessao` | `{usuario, restante_s}` ou 401 |
-| `POST /api/v1/login` | cookie de sessão |
-| `POST /api/v1/logout` | 204 |
-| `GET /api/v1/estado` | estado ao vivo |
-| `GET /api/v1/historico?dia=` | totais do dia |
-| `GET /api/v1/serie` | execuções por dia |
-| `GET /api/v1/duracoes?dia=` | duração por job |
+| `identidade.js` | `/login`, `/logout`, `/usuarios` |
+| `painel.js` | `/estado`, `/historico`, `/serie`, `/duracoes`, `/eventos`, `/logos` |
+| `agenda.js` | `/jobs`, `/execucoes` |
+| `consultas.js` | `/queries/...` |
+| `configuracao.js` | `/configuracao`, `/servico` |
+
+`/sessao` fica em `js/nucleo/sessao.js`. Todas exigem sessão, exceto `login`.
+
+s?dia=` | duração por job |
 | `GET /api/v1/eventos?dia=&nivel=` | log filtrado |
 
 Todas exigem sessão, exceto `login` e `logout`.
@@ -80,3 +70,5 @@ Todas exigem sessão, exceto `login` e `logout`.
   existe apenas ao vivo, porque `execucoes.jsonl` registra por job.
 - As logos estão atrás de autenticação, então não aparecem na tela de login.
 - Não há modo offline: sem API, o painel mostra o indicador de desconexão.
+- A página precisa ser aberta por HTTP (pela API ou pelo Live Server):
+  módulos ES não carregam de `file://`.
