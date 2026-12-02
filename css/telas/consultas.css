@@ -342,6 +342,12 @@ textarea:focus-visible{
 .aba{font:inherit;font-size:12px;text-align:left;background:transparent;border:1px solid transparent;border-radius:6px;color:var(--texto);padding:7px 9px;cursor:pointer;display:flex;align-items:center;gap:6px}
 .aba:hover{background:var(--hover)}
 .aba[aria-selected="true"]{background:var(--selecao);color:var(--texto);font-weight:600;border-color:var(--destaque)}
+.aba-historico{margin-top:6px;border-top:1px solid var(--borda);border-radius:0 0 6px 6px;padding-top:9px}
+.avancado-historico{overflow:auto;min-height:0;padding-right:4px}
+.avancado-historico h3{margin:0 0 2px;font-size:13px}
+.avancado-historico>.fraco{margin:0 0 10px;font-size:12px}
+.avancado-historico .hist-lista{max-height:none}
+.resumo-historico .v{font-family:inherit}
 .aba.com-erro::after{content:"";width:6px;height:6px;border-radius:50%;background:var(--erro);margin-left:auto;flex:none}
 .avancado-campos{overflow:auto;min-height:0;padding-right:4px}
 .avancado-campos > .grupo{border:0;padding:0 2px}
@@ -411,3 +417,25 @@ textarea:focus-visible{
   .avancado-ajuda{border-left:0;border-top:1px solid var(--borda);padding:8px 0 0;max-height:110px}
   .dlg-avancado{height:94vh;max-height:94vh}
 }
+/* Histórico (quem criou, alterou e o quê) */
+.historico{display:flex;flex-direction:column;gap:6px;font-size:12px}
+.hist-linha{display:flex;gap:8px;align-items:baseline}
+.hist-rotulo{flex:none;width:58px;color:var(--fraco);font-size:11px;text-transform:uppercase;letter-spacing:.05em}
+.hist-valor{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.hist-oque{margin:-2px 0 2px 66px;color:var(--texto);word-break:break-word}
+.hist-sub{margin:6px 0 0;font-size:11px;color:var(--fraco);text-transform:uppercase;letter-spacing:.05em}
+.hist-lista{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px;max-height:180px;overflow:auto}
+.hist-lista li{display:grid;grid-template-columns:auto auto 1fr;gap:6px;align-items:baseline;border-top:1px solid var(--borda);padding-top:4px}
+.hist-quando{color:var(--fraco);font-variant-numeric:tabular-nums;white-space:nowrap}
+.hist-acao{min-width:0;word-break:break-word}
+.hist-nota{margin:0}
+
+/* Edição exclusiva */
+.aviso-edicao{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;border-left-color:var(--vazio);background:var(--info-fundo);color:var(--texto)}
+.aviso-edicao[hidden]{display:none}
+.cadeado{display:inline-grid;place-items:center;margin-right:4px;vertical-align:-2px}
+.ic-cadeado{width:12px;height:12px;fill:none;stroke:var(--exec);stroke-width:2.2;stroke-linecap:round}
+body.consulta-somente-leitura .col-form .form-nome::after{content:" · somente leitura";font-weight:400;color:var(--fraco);font-size:12px}
+
+/* Exportar */
+.opcao-exportar{display:flex;gap:8px;align-items:center;font-size:13px}

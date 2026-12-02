@@ -22,7 +22,8 @@ test("configurações avançadas: abas, janela em dias e publicação com resumo
   await abrirConsulta(page, nome);
 
   await page.click("#btn-avancado");
-  await expect(page.locator("#avancado-abas [data-aba]")).toHaveCount(8);
+  // 8 abas de configuração + Histórico
+  await expect(page.locator("#avancado-abas [data-aba]")).toHaveCount(9);
   await page.click('[data-aba="window"]');
   await page.fill("#c-window-lookback", "45");
   await page.selectOption("#c-window-unit", "days");

@@ -1,5 +1,5 @@
 /* Consultas: lista, formulário, rascunho, pré-visualização, publicação e catálogo. */
-import { enviar, obter, query, remover, segmento, substituir } from "../nucleo/http.js";
+import { enviar, obter, query, remover, removerAoSair, segmento, substituir } from "../nucleo/http.js";
 
 const de = (nome) => "/queries/" + segmento(nome);
 
@@ -22,6 +22,14 @@ export const publicar = (nome) => enviar(de(nome) + "/publicar");
 export const duplicar = (origem, novoNome) => enviar(de(origem) + "/duplicar", { novo_nome: novoNome });
 export const excluir = (nome, forcar) => remover(de(nome) + (forcar ? "?forcar=1" : ""));
 export const mover = (nome, pasta) => enviar(de(nome) + "/mover", { pasta });
+
+/* Edição exclusiva: pegar (ou saber quem edita), renovar e liberar. */
+export const edicao = {
+  pegar: (nome) => enviar(de(nome) + "/edicao"),
+  renovar: (nome) => substituir(de(nome) + "/edicao"),
+  liberar: (nome) => remover(de(nome) + "/edicao"),
+  liberarAoSair: (nome) => removerAoSair(de(nome) + "/edicao"),
+};
 
 /* Pastas (até 3 níveis): caminho com "/" ("Mensal/OEE"). */
 export const criarPasta = (caminho) => enviar("/queries/-/pastas", { caminho });

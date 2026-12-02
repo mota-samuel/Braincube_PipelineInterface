@@ -1,3 +1,5 @@
+import { tratarRecusaDeEdicao } from "./edicao.js";
+import { renderHistorico } from "./historico.js";
 import * as consultas from "../../servicos/consultas.js";
 import { gruposComErro, renderResumoAvancado } from "./avancado.js";
 import { DEBOUNCE_SALVAR, el, esc, qs, qsa, state } from "./contexto.js";
@@ -124,6 +126,7 @@ export function espelharEstado() {
 }
 
 export function agendarSalvar() {
+  if (state.somenteLeitura) return;  // outra pessoa edita: nada é gravado
   clearTimeout(state.timer);
   state.timer = setTimeout(() => salvar(false), DEBOUNCE_SALVAR);
 }
@@ -136,6 +139,7 @@ export function cancelarSalvamentoAgendado() {
 /* Enfileira: cada salvamento espera o anterior. Captura a geração atual:
  * se a consulta mudar antes de ele rodar, ele não faz nada. */
 export function salvar(interativo = false) {
+  if (state.somenteLeitura) return Promise.resolve(false);
   const geracao = state.geracao;
   const tarefa = state.fila.then(() => executarSalvar(interativo, geracao));
   state.fila = tarefa.catch(() => false);
@@ -207,6 +211,7 @@ export async function executarSalvar(interativo, geracao) {
 
     renderErros(resultado.erros || []);
     renderEstrutura(resultado.estrutura);
+    if (resultado.historico) renderHistorico(resultado.historico);
 
     const semMudanca = Boolean(alteracoes.igual) && Boolean(alteracoes.tem_publicado);
     el("btn-publicar").disabled = !resultado.ok || semMudanca;
@@ -233,6 +238,10 @@ export async function executarSalvar(interativo, geracao) {
     return Boolean(resultado.ok);
   } catch (erro) {
     if (geracao !== state.geracao) return false;
+    if (tratarRecusaDeEdicao(erro)) {
+      el("form-estado").textContent = "não salvo: " + erro.message;
+      return false;
+    }
     el("form-estado").textContent = "falha ao salvar: " + erro.message;
     renderErros([{ campo: null, mensagem: erro.message }]);
     return false;

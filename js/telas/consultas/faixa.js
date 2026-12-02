@@ -39,8 +39,9 @@ export function botaoRegra(tipo, def, grande, bloqueado) {
 export function renderFaixa() {
   const alvo = el("botoes-regras");
   if (!alvo) return;
-  const semConsulta = !state.nome;
-  el("btn-faixa-executar").disabled = semConsulta;
+  // Executar (pré-visualizar) vale também em modo leitura; etapas não.
+  el("btn-faixa-executar").disabled = !state.nome;
+  const semConsulta = !state.nome || Boolean(state.somenteLeitura);
 
   const esquema = state.esquema || state.esquemaFaixa;
   const tipos = (esquema && esquema.regras) || {};

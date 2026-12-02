@@ -1,3 +1,7 @@
+import { sessao } from "../../nucleo/sessao.js";
+import { ligarEdicao } from "./edicao.js";
+import { ligarExportacao } from "./exportar.js";
+import { renderHistorico } from "./historico.js";
 /* Editor de consultas por formulário.
  *
  * O front não conhece campo nenhum: recebe o esquema do backend e monta a
@@ -54,7 +58,7 @@ import { importarDefinicoesDoArquivo, renderFormulario } from "./controles.js";
 import { abrirDuplicar, duplicar, excluir } from "./duplicar.js";
 import { abrirEtapa, adicionarRegra, moverRegra, removerRegra } from "./etapa.js";
 import { CHAVE_FAIXA, aplicarFaixaRecolhida, carregarEsquemaFaixa, renderEtapas, renderFaixa } from "./faixa.js";
-import { carregarLista } from "./lista.js";
+import { carregarLista, renderLista } from "./lista.js";
 import { previsualizar } from "./preview.js";
 import { abrirPublicacao, descartar, publicar } from "./publicar.js";
 import { agendarSalvar, cancelarSalvamentoAgendado, espelharEstado, marcarPendente, salvar, sincronizarTela } from "./salvamento.js";
@@ -320,6 +324,10 @@ export function ligarEventos() {
 
 export function iniciar() {
   montarMenu();
+  sessao().then((s) => { state.usuario = s.usuario; renderLista(); }).catch(() => {});
+  ligarEdicao(abrir);
+  ligarExportacao();
+  renderHistorico(null);
   let recolhida = false;
   try { recolhida = localStorage.getItem(CHAVE_FAIXA) === "1"; } catch (_) { /* sem storage */ }
   aplicarFaixaRecolhida(recolhida);

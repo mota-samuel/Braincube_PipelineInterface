@@ -47,6 +47,13 @@ export async function requisitar(metodo, caminho, corpo) {
   return dados;
 }
 
+/* DELETE que sobrevive ao fechamento da aba (pagehide): fetch com keepalive. */
+export function removerAoSair(caminho) {
+  try {
+    fetch(base() + caminho, { method: "DELETE", credentials: "include", keepalive: true });
+  } catch (_) { /* a aba está fechando: nada a fazer */ }
+}
+
 export const obter = (caminho) => requisitar("GET", caminho);
 export const enviar = (caminho, corpo = {}) => requisitar("POST", caminho, corpo);
 export const substituir = (caminho, corpo = {}) => requisitar("PUT", caminho, corpo);
