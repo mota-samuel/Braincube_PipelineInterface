@@ -36,6 +36,21 @@ def achar_back(informado: str | None) -> Path:
     sys.exit("back não encontrado: use --back ou BACK_DIR")
 
 
+def semear_saida(queries: Path, saida: Path, nome: str) -> None:
+    """Arquivo de "última execução" para o teste de exportar dados (o
+    Braincube não é chamado aqui)."""
+    import yaml
+    arquivos = list(queries.rglob(nome + ".yaml"))
+    if not arquivos:
+        return
+    output = (yaml.safe_load(arquivos[0].read_text(encoding="utf-8-sig")) or {}).get("output") or {}
+    colunas = output.get("columns") or ["Timestamp", "Valor"]
+    destino = saida / output.get("file", nome + ".csv")
+    destino.parent.mkdir(parents=True, exist_ok=True)
+    linhas = [";".join(colunas)] + [";".join(f"{c}_{i}" for c in colunas) for i in range(3)]
+    destino.write_text("\n".join(linhas) + "\n", encoding="utf-8-sig")
+
+
 def main() -> None:
     argumentos = argparse.ArgumentParser()
     argumentos.add_argument("--porta", type=int, default=8799)
@@ -72,6 +87,7 @@ def main() -> None:
 
     settings = Settings(base_url="http://braincube.invalido", braincube="e2e", api_key="e2e",
                         data_dir=raiz / "dados", consultas_dir=config / "queries")
+    semear_saida(config / "queries", raiz / "dados" / "output", "time_running_dia_mb15")
     usuarios = RepositorioUsuarios(raiz / "usuarios.json")
     usuarios.criar("admin", "senha-admin-e2e", "admin")
     usuarios.criar("leitor", "senha-leitor-e2e", "usuario")

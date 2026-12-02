@@ -249,3 +249,18 @@ test("rodapé da pré-visualização mostra tamanho, tempo e processamento", asy
   await expect(page.locator("#btn-faixa-executar")).toBeEnabled();
   await descartarRascunho(page, "oee_mes_mb15");
 });
+
+test("tipo do arquivo de saída troca a extensão do arquivo", async ({ page }) => {
+  const nome = "oee_dia_mb15";
+  await descartarRascunho(page, nome);
+  await abrirConsulta(page, nome);
+  await page.click("#btn-avancado");
+  await page.click('[data-aba="output"]');
+  await expect(page.locator("#c-output-format")).toHaveValue("csv");
+  await page.selectOption("#c-output-format", "xlsx");
+  await expect(page.locator("#c-output-file")).toHaveValue(/\.xlsx$/);
+  await page.click("#btn-avancado-ok");
+  expect(await esperarSalvar(page)).toMatch(/rascunho salvo/);
+  await expect(page.locator("#resumo-avancado")).toContainText(".xlsx");
+  await descartarRascunho(page, nome);
+});

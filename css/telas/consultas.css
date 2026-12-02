@@ -438,4 +438,11 @@ textarea:focus-visible{
 body.consulta-somente-leitura .col-form .form-nome::after{content:" · somente leitura";font-weight:400;color:var(--fraco);font-size:12px}
 
 /* Exportar */
-.opcao-exportar{display:flex;gap:8px;align-items:center;font-size:13px}
+.opcao-exportar{display:flex;gap:8px;align-items:flex-start;font-size:13px;margin:6px 0}
+.opcao-exportar input{margin-top:3px}
+.opcao-exportar small{display:block;font-size:12px}
+.opcao-exportar:has(input:disabled){opacity:.55}
+.exportar-origem{border:0;padding:0;margin:12px 0 4px}
+.exportar-origem legend{font-size:12px;color:var(--fraco);padding:0;margin-bottom:2px}
+.exportar-estado{font-size:13px;margin:8px 0 0}
+.exportar-estado.erro{color:var(--erro-texto)}

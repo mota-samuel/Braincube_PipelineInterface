@@ -55,7 +55,7 @@
               <span>Excluir</span>
             </button>
           </div>
-          <button type="button" id="btn-exportar" class="bf bf-grande" disabled title="Salvar a consulta (YAML) numa pasta do seu computador">
+          <button type="button" id="btn-exportar" class="bf bf-grande" disabled title="Salvar os dados da consulta (csv, xlsx, json, xml, parquet, sql ou tsv) numa pasta do seu computador">
             <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20h14"/><path class="ac" d="M12 4v11M7 10l5 5 5-5"/></svg>
             <span>Exportar</span>
           </button>
@@ -259,14 +259,24 @@
 
 <dialog id="dlg-exportar" class="dlg">
   <form id="form-exportar" method="dialog" novalidate>
-    <h2>Exportar consulta</h2>
-    <p class="fraco"><b id="exportar-nome"></b> tem versão publicada e rascunho. Qual exportar?</p>
-    <label class="opcao-exportar"><input type="radio" name="versao" value="publicada" checked> Versão publicada (a que os jobs executam)</label>
-    <label class="opcao-exportar"><input type="radio" name="versao" value="rascunho"> Rascunho (com as alterações ainda não publicadas)</label>
+    <h2>Exportar dados</h2>
+    <p class="fraco"><b id="exportar-nome"></b></p>
+    <label class="campo">
+      <span>Tipo do arquivo</span>
+      <select id="exportar-formato" name="formato"></select>
+    </label>
+    <fieldset class="exportar-origem">
+      <legend>Dados</legend>
+      <label class="opcao-exportar"><input type="radio" name="origem" value="ultima" checked>
+        <span>Última execução <small id="exportar-ultima" class="fraco"></small></span></label>
+      <label class="opcao-exportar"><input type="radio" name="origem" value="executar">
+        <span>Executar agora <small class="fraco">a versão em edição, sem limite de linhas; pode demorar</small></span></label>
+    </fieldset>
     <p class="fraco">Você escolhe a pasta e o nome do arquivo na próxima janela.</p>
+    <p id="exportar-estado" class="exportar-estado" role="status" hidden></p>
     <div class="dlg-acoes">
       <button type="button" id="btn-exportar-cancelar" class="botao-secundario">Cancelar</button>
-      <button type="submit" class="botao">Exportar</button>
+      <button type="submit" id="btn-exportar-ok" class="botao">Exportar</button>
     </div>
   </form>
 </dialog>
