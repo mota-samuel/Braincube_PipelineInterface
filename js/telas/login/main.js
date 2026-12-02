@@ -2,6 +2,9 @@
 // política de segurança de conteúdo (CSP) da API bloqueia scripts inline.
 import { sessao } from "../../nucleo/sessao.js";
 import { entrar } from "../../servicos/identidade.js";
+import { iniciarGaleria } from "./galeria.js";
+
+iniciarGaleria(document.querySelector(".galeria"));
 
 sessao()
   .then(() => { location.href = "index.html"; })
