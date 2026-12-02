@@ -63,3 +63,39 @@ test("nível Operador: Agenda e Consultas completas, sem Usuários", async ({ pa
   await page.goto("/usuarios.html");
   await expect(page.locator("#restrito")).toBeVisible();
 });
+
+test("galeria do login: gira sozinha, troca pelos pontos e pausa", async ({ page }) => {
+  await page.clock.install();
+  const erros = vigiarErros(page);
+  await page.goto("/login.html");
+  const ativo = page.locator(".galeria-slide.ativo");
+  await expect(page.locator(".galeria-slide")).toHaveCount(6);
+  await expect(ativo).toHaveAttribute("data-nome", "Atual");
+
+  await page.clock.runFor(8100);                       // gira sozinha
+  await expect(ativo).toHaveAttribute("data-nome", "Esteira de formatos");
+
+  await page.click('[data-ir="3"]');                    // escolhe pelo ponto
+  await expect(ativo).toHaveAttribute("data-nome", "Relógio da agenda");
+  await expect(page.locator('[data-ir="3"]')).toHaveAttribute("aria-current", "true");
+  await expect(page.locator(".galeria-slide:not(.ativo)").first()).toHaveAttribute("aria-hidden", "true");
+
+  await page.click(".galeria-pausa");                   // pausa
+  await expect(page.locator(".galeria-pausa")).toHaveText("Continuar");
+  await page.mouse.move(900, 10);
+  await page.locator("#forma input[name=usuario]").focus();
+  await page.clock.runFor(20000);
+  await expect(ativo).toHaveAttribute("data-nome", "Relógio da agenda");
+  expect(erros).toEqual([]);
+});
+
+test("galeria do login respeita reduzir animações", async ({ browser }) => {
+  const ctx = await browser.newContext({ reducedMotion: "reduce" });
+  const page = await ctx.newPage();
+  await page.clock.install();
+  await page.goto("/login.html");
+  await expect(page.locator(".galeria-pausa")).toHaveText("Continuar");
+  await page.clock.runFor(20000);
+  await expect(page.locator(".galeria-slide.ativo")).toHaveAttribute("data-nome", "Atual");
+  await ctx.close();
+});
