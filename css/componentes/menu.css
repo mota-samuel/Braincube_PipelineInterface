@@ -38,19 +38,23 @@ body.menu-recolhido{--menu-largura:var(--menu-largura-recolhido)}
   color:var(--menu-texto); background:var(--selecao);
   box-shadow:inset 2px 0 0 var(--menu-ativo);
 }
-.menu-itens a, .menu-recolher{white-space:nowrap}
+.menu-itens a, .menu-recolher, .menu-reiniciar{white-space:nowrap}
 .icone{width:18px; height:18px; flex:none; display:grid; place-items:center}
 .icone svg{display:block}
 .menu-itens a .icone{opacity:.9}
 
-.menu-recolher{
+.menu-recolher, .menu-reiniciar{
   display:flex; align-items:center; gap:10px; margin:0 10px 8px; padding:8px 12px;
   background:transparent; border:0; border-radius:6px; cursor:pointer;
   color:var(--menu-fraco); font:inherit; font-size:12px; text-align:left;
 }
-.menu-recolher:hover{background:var(--hover); color:var(--menu-texto)}
-.menu-recolher:focus-visible, .menu-itens a:focus-visible{outline:2px solid var(--vazio); outline-offset:-2px}
+.menu-recolher:hover, .menu-reiniciar:hover{background:var(--hover); color:var(--menu-texto)}
+.menu-recolher:focus-visible, .menu-reiniciar:focus-visible, .menu-itens a:focus-visible{outline:2px solid var(--vazio); outline-offset:-2px}
 .menu-recolher .icone svg{transition:transform .18s ease}
+.menu-reiniciar{margin-bottom:2px}
+.menu-reiniciar:hover{color:var(--erro)}
+.menu-reiniciar:disabled{opacity:.55; cursor:default}
+.menu-reiniciar[hidden]{display:none}
 
 /* Recolhido: só a faixa de ícones; o nome aparece no title (dica nativa). */
 body.menu-recolhido .menu-marca > div,
@@ -58,7 +62,7 @@ body.menu-recolhido .rotulo,
 body.menu-recolhido #menu-usuario{display:none}
 body.menu-recolhido .menu-itens{padding:12px 8px}
 body.menu-recolhido .menu-itens a{justify-content:center; padding:9px 0}
-body.menu-recolhido .menu-recolher{justify-content:center; margin:0 8px 8px; padding:8px 0}
+body.menu-recolhido .menu-recolher, body.menu-recolhido .menu-reiniciar{justify-content:center; margin:0 8px 8px; padding:8px 0}
 body.menu-recolhido .menu-recolher .icone svg{transform:rotate(180deg)}
 body.menu-recolhido .menu-rodape{justify-content:center; padding:12px 8px}
 body.menu-recolhido .menu-rodape button{padding:5px 7px}

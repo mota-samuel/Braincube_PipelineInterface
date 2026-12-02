@@ -40,6 +40,18 @@
     </div>
     <div id="aviso-geral" class="cfg-aviso erro" role="alert" hidden></div>
 
+    <section class="cfg-cartao cfg-testes" aria-labelledby="testes-titulo">
+      <header class="cfg-cartao-topo">
+        <div>
+          <h2 id="testes-titulo">Testes do sistema</h2>
+          <p class="fraco">roda a suíte de testes do back neste servidor (1 a 2 min) e lista o que falhar</p>
+        </div>
+        <button type="button" id="btn-testes" class="botao">Executar testes</button>
+      </header>
+      <p id="testes-estado" class="testes-estado" role="status" aria-live="polite"></p>
+      <div id="testes-falhas" class="testes-falhas"></div>
+    </section>
+
     <div id="secoes" class="cfg-secoes"></div>
 
     <section class="cfg-cartao">

@@ -84,3 +84,18 @@
   .cfg-segredo-edicao input { width: 100% }
   .cfg-cartao-rodape .botao { margin-left: 0 }
 }
+
+/* ── testes do sistema ── */
+.cfg-testes{margin-bottom:16px}
+.testes-estado{margin:10px 0 0; font-size:13px; color:var(--fraco)}
+.testes-estado[data-situacao="ok"]{color:var(--ok)}
+.testes-estado[data-situacao="falhou"],.testes-estado[data-situacao="erro"]{color:var(--erro-texto)}
+.testes-estado[data-situacao="executando"]{color:var(--exec)}
+.testes-falhas{display:flex; flex-direction:column; gap:8px; margin-top:10px}
+.testes-falha{border:1px solid var(--borda); border-left:3px solid var(--erro); border-radius:8px; padding:8px 12px; background:var(--card)}
+.testes-falha summary{cursor:pointer; display:flex; flex-wrap:wrap; gap:8px; align-items:baseline; font-size:13px}
+.testes-falha summary .fraco{font-size:12px; overflow-wrap:anywhere}
+.testes-tipo{font-size:10.5px; font-weight:700; text-transform:uppercase; letter-spacing:.04em; padding:1px 7px; border-radius:99px; background:var(--erro-fundo); color:var(--erro-texto)}
+.testes-tipo.erro{background:var(--aviso-fundo); color:var(--exec)}
+.testes-msg{margin:8px 0 4px; font-size:13px; overflow-wrap:anywhere}
+.testes-detalhe{margin:6px 0 0; max-height:280px; overflow:auto; font-size:11.5px; line-height:1.45; background:var(--superficie-2); border-radius:6px; padding:8px 10px; white-space:pre}

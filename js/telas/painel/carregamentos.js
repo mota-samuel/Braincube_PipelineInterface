@@ -1,5 +1,4 @@
 import { montarMenu } from "../../componentes/menu.js";
-import { ligar as ligarReinicio } from "../../componentes/reinicio.js";
 import { sessao } from "../../nucleo/sessao.js";
 import * as painel from "../../servicos/painel.js";
 import { $, dataBr, esc, estado } from "./contexto.js";
@@ -106,7 +105,6 @@ export async function iniciar() {
   }
   iniciarLogos();
   montarMenu();
-  ligarReinicio($("btn-reiniciar"));
   await carregarEstado();
   await carregarHistorico();
   await Promise.all([carregarSerie(), carregarDuracoes(), carregarEventos()]);

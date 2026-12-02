@@ -1,10 +1,10 @@
-/* Reinício do serviço pelo painel (admin e desenvolvedor).
+/* Reinício do serviço (Admin e Desenvolvedor): botão no menu lateral e
+ * aviso da tela de Configuração.
  *
  * Pede o reinício, mostra um aviso fixo e acompanha o serviço até ele
  * voltar com outro horário de início; aí recarrega a página. Enquanto o
  * serviço está fora do ar, as chamadas falham por rede: isso é esperado.
  */
-import { pode, sessao } from "../nucleo/sessao.js";
 import { servico } from "../servicos/configuracao.js";
 
 const INTERVALO_MS = 1500;
@@ -76,21 +76,4 @@ export async function reiniciar() {
     return false;
   }
   return acompanhar(antes);
-}
-
-/* Liga um botão: só aparece para admin e desenvolvedor. */
-export async function ligar(botao) {
-  if (!botao) return;
-  try {
-    const atual = await sessao();
-    if (!pode(atual, "servico")) return;
-  } catch (_) {
-    return;
-  }
-  botao.hidden = false;
-  botao.addEventListener("click", async () => {
-    botao.disabled = true;
-    const ok = await reiniciar();
-    if (!ok) botao.disabled = false;
-  });
 }

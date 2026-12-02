@@ -7,6 +7,7 @@
 import { esc } from "../nucleo/html.js";
 import { pode, rotuloNivel, sessao } from "../nucleo/sessao.js";
 import { sair } from "../servicos/identidade.js";
+import { reiniciar } from "./reinicio.js";
 
 // Ícones em SVG (traço herda a cor do texto) para o menu recolhido
 // continuar legível só com eles.
@@ -20,6 +21,7 @@ const ICONES = {
   usuarios: svg('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5a6.5 6.5 0 0 1 3.5 5.5"/>'),
   sair: svg('<path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 16l4-4-4-4M14 12H4"/>'),
   recolher: svg('<path d="M15 6l-6 6 6 6"/>'),
+  reiniciar: svg('<path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/>'),
   configuracao: svg('<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/>' +
     '<circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>'),
 };
@@ -73,6 +75,10 @@ function criar() {
       "<span>monitoramento</span></div>" +
     "</div>" +
     '<nav class="menu-itens" aria-label="Principal">' + itens + "</nav>" +
+    // Reiniciar o serviço: Admin e Desenvolvedor (permissão "servico").
+    '<button type="button" id="menu-reiniciar" class="menu-reiniciar" data-permissao="servico" hidden ' +
+      'title="Reinicia o serviço depois das execuções em curso">' +
+      '<span class="icone">' + ICONES.reiniciar + '</span><span class="rotulo">Reiniciar serviço</span></button>' +
     '<button type="button" class="menu-recolher" aria-controls="menu-lateral">' +
       '<span class="icone">' + ICONES.recolher + '</span><span class="rotulo">Recolher menu</span>' +
     "</button>" +
@@ -121,6 +127,11 @@ export async function montarMenu() {
   const menu = criar();
 
   const botaoSair = menu.querySelector("#menu-sair");
+  const botaoReiniciar = menu.querySelector("#menu-reiniciar");
+  botaoReiniciar.addEventListener("click", async () => {
+    botaoReiniciar.disabled = true;
+    if (!(await reiniciar())) botaoReiniciar.disabled = false;
+  });
   const rotulo = menu.querySelector("#menu-usuario");
 
   try {
