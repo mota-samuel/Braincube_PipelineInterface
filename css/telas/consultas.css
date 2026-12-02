@@ -101,6 +101,41 @@ textarea:focus-visible{
 .lista li button[aria-current="true"]{background:var(--selecao);color:var(--texto);font-weight:600}
 .lista li button.invalida{color:var(--erro)}
 
+/* Busca e árvore de pastas (até 3 níveis) */
+.busca-consulta{width:100%;font:inherit;font-size:12px;padding:6px 9px;border:1px solid var(--borda);border-radius:6px;background:var(--campo);color:var(--texto);margin:2px 0 6px}
+.busca-consulta:focus{outline:none;border-color:var(--vazio);box-shadow:0 0 0 3px rgba(37,99,201,.15)}
+.col-topo-acoes{display:inline-flex;align-items:center;gap:8px}
+.mini-pasta{font:inherit;font-size:11px;padding:2px 7px;border:1px solid var(--borda);border-radius:5px;background:var(--card);color:var(--fraco);cursor:pointer}
+.mini-pasta:hover{color:var(--texto);border-color:var(--neutro)}
+.arvore .sub{margin:0 0 0 12px;padding-left:6px;border-left:1px solid var(--borda)}
+.no-pasta{list-style:none}
+.pasta-linha{position:relative;display:flex;align-items:center;gap:2px;border-radius:5px;border:1px dashed transparent}
+.pasta-linha:hover{background:var(--hover)}
+.lista li .pasta-alternar{flex:1;display:flex;align-items:center;gap:6px;padding:5px 6px;font-weight:600;color:var(--texto);min-width:0}
+.lista li .pasta-alternar:hover{background:transparent}
+.pasta-alternar .seta{display:inline-block;width:10px;font-size:10px;color:var(--fraco);transition:transform .12s}
+.pasta-alternar[aria-expanded="true"] .seta{transform:rotate(90deg)}
+.ic-pasta{width:15px;height:15px;flex:none;fill:var(--selecao);stroke:var(--exec);stroke-width:1.6}
+.pasta-nome{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pasta-cont{margin-left:auto;font-weight:400;font-size:11px;color:var(--fraco)}
+/* Ações sobrepostas ao fim da linha só no hover/foco: o nome usa a largura toda. */
+.pasta-acoes,.no-consulta .acao-item{position:absolute;right:2px;top:50%;transform:translateY(-50%);display:none;background:var(--painel);box-shadow:-10px 0 8px -2px var(--painel);border-radius:4px}
+.pasta-acoes{gap:1px}
+.pasta-linha:hover .pasta-acoes,.pasta-linha:focus-within .pasta-acoes{display:inline-flex}
+.no-consulta{position:relative;display:flex;align-items:center}
+.no-consulta>button[data-nome]{flex:1;min-width:0}
+.lista li .acao-item{flex:none;width:22px;height:22px;padding:0;display:grid;place-items:center;font-size:13px;line-height:1;color:var(--fraco);border-radius:4px}
+.lista li .acao-item:hover{color:var(--texto);background:var(--hover)}
+.lista li .acao-item.perigo:hover{color:var(--erro)}
+.acao-item svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.lista .no-consulta .acao-item{display:none}
+.lista .no-consulta:hover .acao-item,.lista .no-consulta:focus-within .acao-item{display:grid}
+.vazio-pasta{font-size:11px;padding:3px 8px;list-style:none}
+.rasc-pasta{display:block;font-size:10.5px;color:var(--fraco);overflow:hidden;text-overflow:ellipsis}
+.soltar-aqui{border-color:var(--vazio)!important;background:var(--info-fundo)!important}
+/* Toque (sem hover): ações sempre visíveis, sem sobrepor. */
+@media (hover:none){.pasta-acoes{position:static;display:inline-flex;transform:none;box-shadow:none}.lista .no-consulta .acao-item{position:static;display:grid;transform:none;box-shadow:none}}
+
 /* Cabeçalho do formulário */
 .form-topo{display:flex;align-items:center;gap:10px;flex:none}
 .form-nome{font-size:13px;font-weight:600;color:var(--texto)}
