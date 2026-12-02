@@ -8,7 +8,8 @@ import { renderEstrutura, salvar } from "./salvamento.js";
 export async function previsualizar() {
   if (!state.nome) return;
 
-  const ok = await salvar(true);
+  // Em modo leitura (outra pessoa edita) executa o que está gravado, sem salvar.
+  const ok = state.somenteLeitura ? true : await salvar(true);
   if (!ok) {
     el("preview-tabela").innerHTML =
       '<p class="vazio">Corrija o formulário (ou confirme a remoção do filtro) antes de executar.</p>';

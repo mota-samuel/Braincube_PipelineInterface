@@ -28,6 +28,10 @@
 
   <div id="aviso" class="aviso" hidden></div>
   <div id="erro-geral" class="aviso erro" hidden></div>
+  <div id="aviso-edicao" class="aviso aviso-edicao" role="status" hidden>
+    <span id="aviso-edicao-texto"></span>
+    <button type="button" id="btn-editar-agora" class="fv-mini" hidden>Recarregar e editar</button>
+  </div>
 
   <nav id="faixa" class="faixa" aria-label="Ações da consulta">
     <div class="faixa-grupos">
@@ -51,6 +55,10 @@
               <span>Excluir</span>
             </button>
           </div>
+          <button type="button" id="btn-exportar" class="bf bf-grande" disabled title="Salvar a consulta (YAML) numa pasta do seu computador">
+            <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20h14"/><path class="ac" d="M12 4v11M7 10l5 5 5-5"/></svg>
+            <span>Exportar</span>
+          </button>
           <button type="button" id="btn-publicar" class="bf bf-grande bf-primario" disabled title="Publicar o rascunho em config/queries">
             <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18a5 5 0 0 1-.6-10A6 6 0 0 1 18 9a4.5 4.5 0 0 1-.5 9"/><path class="ac" d="M12 20v-8M9 15l3-3 3 3"/></svg>
             <span>Publicar</span>
@@ -136,7 +144,12 @@
       <footer id="preview-metricas" class="preview-metricas" aria-label="Tamanho, tempo e processamento da execução" hidden></footer>
     </section>
 
-    <aside class="col-direita" aria-label="Propriedades, etapas e ajuda">
+    <aside class="col-direita" aria-label="Histórico, propriedades, etapas e ajuda">
+      <section class="painel">
+        <h2>Histórico</h2>
+        <div id="historico" class="historico" aria-live="polite"></div>
+      </section>
+
       <section class="painel">
         <h2>Propriedades</h2>
         <div id="estrutura" class="estrutura"></div>
@@ -240,6 +253,20 @@
     <div class="dlg-acoes">
       <button type="button" id="btn-nova-cancelar" class="botao-secundario">Cancelar</button>
       <button type="submit" class="botao">Criar</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dlg-exportar" class="dlg">
+  <form id="form-exportar" method="dialog" novalidate>
+    <h2>Exportar consulta</h2>
+    <p class="fraco"><b id="exportar-nome"></b> tem versão publicada e rascunho. Qual exportar?</p>
+    <label class="opcao-exportar"><input type="radio" name="versao" value="publicada" checked> Versão publicada (a que os jobs executam)</label>
+    <label class="opcao-exportar"><input type="radio" name="versao" value="rascunho"> Rascunho (com as alterações ainda não publicadas)</label>
+    <p class="fraco">Você escolhe a pasta e o nome do arquivo na próxima janela.</p>
+    <div class="dlg-acoes">
+      <button type="button" id="btn-exportar-cancelar" class="botao-secundario">Cancelar</button>
+      <button type="submit" class="botao">Exportar</button>
     </div>
   </form>
 </dialog>

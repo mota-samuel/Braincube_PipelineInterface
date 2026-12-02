@@ -52,11 +52,22 @@ export async function carregarLista() {
   }
 }
 
+const ICONE_CADEADO = '<svg class="ic-cadeado" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
+
+/* Quem está editando a consulta (outra pessoa), para o cadeado na lista. */
+function editadaPorOutro(nome) {
+  const quem = (state.lista.em_edicao || {})[nome];
+  return quem && quem !== state.usuario ? quem : null;
+}
+
 function botaoConsulta(item) {
   const classes = item.valido === false ? "invalida" : "";
+  const outro = editadaPorOutro(item.nome);
+  const cadeado = outro ? '<span class="cadeado" title="Em edição por ' + esc(outro) + '">' + ICONE_CADEADO + "</span>" : "";
   const atual = item.nome === state.nome ? ' aria-current="true"' : "";
   return '<li class="no-consulta"><button type="button" class="' + classes + '"' + atual +
-    ' draggable="true" data-nome="' + esc(item.nome) + '" title="' + esc(item.nome) + '">' + esc(item.nome) + "</button>" +
+    ' draggable="true" data-nome="' + esc(item.nome) + '" title="' + esc(item.nome) + (outro ? " (em edição por " + esc(outro) + ")" : "") +
+    '">' + cadeado + esc(item.nome) + "</button>" +
     '<button type="button" class="acao-item" data-mover="' + esc(item.nome) + '" title="Mover para outra pasta" aria-label="mover ' +
     esc(item.nome) + '">' + ICONE_MOVER + "</button></li>";
 }
@@ -107,8 +118,12 @@ export function renderLista() {
   el("lista-rascunhos").innerHTML = lista.length
     ? lista.map((item) => {
         const atual = item.nome === state.nome ? ' aria-current="true"' : "";
-        return '<li><button type="button"' + atual + ' data-nome="' + esc(item.nome) + '" title="' + esc(item.nome) + '">' +
-          esc(item.nome) + (item.pasta ? '<small class="rasc-pasta">' + esc(item.pasta) + "</small>" : "") + "</button></li>";
+        const outro = editadaPorOutro(item.nome);
+        const detalhe = [item.autor ? "de " + item.autor : "", item.pasta].filter(Boolean).join(" · ");
+        return '<li><button type="button"' + atual + ' data-nome="' + esc(item.nome) + '" title="' + esc(item.nome) +
+          (outro ? " (em edição por " + esc(outro) + ")" : "") + '">' +
+          (outro ? '<span class="cadeado">' + ICONE_CADEADO + "</span>" : "") + esc(item.nome) +
+          (detalhe ? '<small class="rasc-pasta">' + esc(detalhe) + "</small>" : "") + "</button></li>";
       }).join("")
     : '<li><span class="fraco">' + (buscando ? "nenhum rascunho com essa busca" : "nenhum rascunho") + "</span></li>";
 }

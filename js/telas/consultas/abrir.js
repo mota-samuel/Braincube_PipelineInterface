@@ -1,3 +1,5 @@
+import { encerrarEdicao, iniciarEdicao } from "./edicao.js";
+import { renderHistorico } from "./historico.js";
 import * as consultas from "../../servicos/consultas.js";
 import { el, state } from "./contexto.js";
 import { renderFormulario } from "./controles.js";
@@ -8,8 +10,8 @@ import { cancelarSalvamentoAgendado, marcarPendente, renderErros } from "./salva
 
 // --- abrir -------------------------------------------------------------
 
-export async function abrir(nome) {
-  if (state.pendente && state.nome && state.nome !== nome) {
+export async function abrir(nome, { recarregar = false } = {}) {
+  if (!recarregar && state.pendente && state.nome && state.nome !== nome) {
     const continuar = window.confirm(
       "Há alterações não salvas em " + state.nome + ". Trocar de consulta agora?"
     );
@@ -23,6 +25,7 @@ export async function abrir(nome) {
     // descartados: a tela passa a representar a consulta nova.
     cancelarSalvamentoAgendado();
     state.geracao += 1;
+    if (state.nome && state.nome !== nome) encerrarEdicao(state.nome);
 
     state.nome = nome;
     state.erros = [];
@@ -44,6 +47,7 @@ export async function abrir(nome) {
     el("btn-descartar").disabled = !dados.tem_rascunho;
     el("btn-excluir").disabled = !dados.tem_publicado;
     el("btn-duplicar").disabled = false;
+    el("btn-exportar").disabled = false;
     marcarPendente(false);
 
     mostrarAvisoRascunho(dados.rascunho_desatualizado);
@@ -65,6 +69,8 @@ export async function abrir(nome) {
     el("preview-info").textContent = "";
     el("preview-tabela").innerHTML = "";
     mostrarMetricas(null);
+    renderHistorico(dados.historico);
+    await iniciarEdicao(nome);
   } catch (erro) {
     mostrarErroGeral("Não foi possível abrir " + nome + ": " + erro.message);
   }
