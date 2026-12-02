@@ -129,3 +129,16 @@ test("Dev executa os testes e vê as falhas", async ({ page }) => {
   await expect(page.locator(".testes-falha").first()).toContainText("valor errado");
   await expect(page.locator("#btn-testes")).toBeEnabled();
 });
+
+test("HTTPS: estado na seção Servidor e certificado inválido é recusado", async ({ page }) => {
+  await entrar(page, DEV);
+  await page.goto("/configuracao.html");
+  const servidor = page.locator('[data-secao="servidor"]');
+  await expect(servidor.locator(".cfg-https")).toHaveText("Sem certificado: o painel está em HTTP.");
+  await expect(servidor.locator('[data-segredo="tls_senha"]')).toContainText("Senha do certificado HTTPS");
+  await servidor.locator('[data-campo="api.tls_certificado"]').fill("C:/nao-existe/painel.pfx");
+  await servidor.locator('button[data-acao="salvar"]').click();
+  await page.fill("#confirmar-senha", DEV.senha);
+  await page.click('#form-confirmar button[type="submit"]');
+  await expect(page.locator("#confirmar-erro")).toContainText("certificado não encontrado: painel.pfx");
+});

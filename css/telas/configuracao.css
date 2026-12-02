@@ -99,3 +99,9 @@
 .testes-tipo.erro{background:var(--aviso-fundo); color:var(--exec)}
 .testes-msg{margin:8px 0 4px; font-size:13px; overflow-wrap:anywhere}
 .testes-detalhe{margin:6px 0 0; max-height:280px; overflow:auto; font-size:11.5px; line-height:1.45; background:var(--superficie-2); border-radius:6px; padding:8px 10px; white-space:pre}
+
+/* ── estado do HTTPS (Servidor e pastas) ── */
+.cfg-https{margin:12px 0 0;padding:8px 12px;border-radius:8px;font-size:13px;background:var(--superficie-2);color:var(--fraco);border-left:3px solid var(--borda)}
+.cfg-https[data-tipo="ok"]{color:var(--ok);background:var(--ok-fundo);border-left-color:var(--ok)}
+.cfg-https[data-tipo="aviso"]{color:var(--exec);background:var(--aviso-fundo);border-left-color:var(--exec)}
+.cfg-https[data-tipo="erro"]{color:var(--erro-texto);background:var(--erro-fundo);border-left-color:var(--erro)}

@@ -11,6 +11,7 @@ import { sessao } from "../../nucleo/sessao.js";
 import { montarMenu } from "../../componentes/menu.js";
 import { reiniciar } from "../../componentes/reinicio.js";
 import { ligarTestes } from "./testes.js";
+import { estadoHttps } from "./https.js";
 import * as configuracao from "../../servicos/configuracao.js";
 const $ = (id) => document.getElementById(id);
 
@@ -63,8 +64,10 @@ const SECOES = [
       { chave: "api.sessao_horas", rotulo: "Duração da sessão (h)", tipo: "number", min: 1, max: 720, passo: 0.5 },
       { chave: "api.sessao_inatividade_horas", rotulo: "Expira sem uso após (h; 0 desliga)", tipo: "number", min: 0, max: 720, passo: 0.5 },
       { chave: "api.cookie_samesite", rotulo: "Cookie SameSite", tipo: "select", opcoes: ["Lax", "Strict", "None"] },
-      { chave: "api.cookie_secure", rotulo: "Cookie só em HTTPS (Secure)", tipo: "checkbox" },
+      { chave: "api.cookie_secure", rotulo: "Cookie só em HTTPS (Secure; com certificado é sempre ligado)", tipo: "checkbox" },
       { chave: "api.origens_cors", rotulo: "Origens CORS (uma por linha)", tipo: "lista", dica: "http://servidor:5500" },
+      { chave: "api.tls_certificado", caminho: true, rotulo: "Certificado HTTPS (.pfx, .p12, .pem, .crt ou .cer; vazio: HTTP)", tipo: "text", dica: "C:/certificados/painel.pfx" },
+      { chave: "api.tls_chave", caminho: true, rotulo: "Chave do certificado (só se vier em arquivo separado: .key ou .pem)", tipo: "text" },
     ],
   },
 ];
@@ -168,6 +171,14 @@ function montarSecao(def) {
     grade.append(rotulo);
   });
   cartao.append(grade);
+
+  if (def.fonte === "servidor") {
+    const https = estadoHttps((visao.servidor || {}).https);
+    const linha = criar("p", "cfg-https", https.texto);
+    linha.dataset.tipo = https.tipo;
+    linha.setAttribute("role", "status");
+    cartao.append(linha);
+  }
 
   const segredos = Object.entries(visao.segredos || {}).filter(([, s]) => s.secao === def.id);
   if (segredos.length) {
@@ -291,7 +302,7 @@ function montar() {
   }
   aviso("aviso-chave", visao.chave_mestra === "arquivo local"
     ? "A chave mestra que cifra os segredos está num arquivo local (instancia/chave_mestra.key). " +
-      "Em produção, copie o conteúdo para a variável de ambiente ETL_CHAVE_MESTRA e apague o arquivo."
+      "No Windows ela é protegida automaticamente; fora dele, copie o conteúdo para a variável de ambiente ETL_CHAVE_MESTRA e apague o arquivo."
     : "");
   montarAuditoria();
 }
