@@ -4,7 +4,7 @@
  * voltar com outro horário de início; aí recarrega a página. Enquanto o
  * serviço está fora do ar, as chamadas falham por rede: isso é esperado.
  */
-import { ehAdmin, sessao } from "../nucleo/sessao.js";
+import { pode, sessao } from "../nucleo/sessao.js";
 import { servico } from "../servicos/configuracao.js";
 
 const INTERVALO_MS = 1500;
@@ -83,7 +83,7 @@ export async function ligar(botao) {
   if (!botao) return;
   try {
     const atual = await sessao();
-    if (!ehAdmin(atual.papel)) return;
+    if (!pode(atual, "servico")) return;
   } catch (_) {
     return;
   }

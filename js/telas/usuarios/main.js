@@ -1,7 +1,7 @@
-/* Tela de Usuários: cadastro, papel, situação e senha (admin). */
+/* Tela de Usuários: cadastro, nível, situação e senha (admin). */
 import { dataBr as formatarData } from "../../nucleo/formatos.js";
 import { esc } from "../../nucleo/html.js";
-import { ehAdmin, sessao } from "../../nucleo/sessao.js";
+import { ehAdmin, pode, rotuloNivel, sessao } from "../../nucleo/sessao.js";
 import { montarMenu } from "../../componentes/menu.js";
 import { sair, usuarios } from "../../servicos/identidade.js";
 
@@ -38,7 +38,7 @@ function pintar(usuarios) {
 
       // data-papel alimenta o select do diálogo com o valor atual.
       '<button type="button" data-acao="papel" data-usuario="' + esc(u.usuario) +
-        '" data-papel="' + esc(u.papel) + '">papel</button>',
+        '" data-papel="' + esc(u.papel) + '">nível</button>',
 
       proprio
         ? ""
@@ -52,7 +52,7 @@ function pintar(usuarios) {
     return "<tr>" +
       "<td>" + esc(rotulo) + "</td>" +
       '<td><span class="tag ' + (ehAdmin(u.papel) ? "ok" : "nunca") + '">' +
-        esc(u.papel) + "</span></td>" +
+        esc(rotuloNivel(u.papel)) + "</span></td>" +
       '<td><span class="tag ' + (u.ativo ? "ok" : "falha") + '">' +
         (u.ativo ? "ativo" : "inativo") + "</span></td>" +
       '<td class="meta">' + esc(dataBr(u.criado_em)) + "</td>" +
@@ -72,14 +72,14 @@ async function carregar() {
   }
 }
 
-/* --- diálogo de papel ---------------------------------------------------- */
+/* --- diálogo de nível ---------------------------------------------------- */
 
 function abrirPapel(usuario, papelAtual) {
   papelPendente = usuario;
 
   document.getElementById("papel-alvo").textContent = "Usuário: " + usuario;
   document.getElementById("papel-escolha").value =
-    papelAtual === "admin" ? "admin" : "usuario";
+    ["usuario", "operador", "admin"].includes(papelAtual) ? papelAtual : "usuario";
 
   const erro = document.getElementById("papel-erro");
   erro.hidden = true;
@@ -88,7 +88,7 @@ function abrirPapel(usuario, papelAtual) {
   // Rebaixar a própria conta tira o acesso a esta tela na próxima ação.
   const proprio = eu && usuario === eu.usuario;
   document.getElementById("papel-nota").textContent = proprio
-    ? "Atenção: é a sua própria conta. Se virar usuario, você perde acesso a esta tela."
+    ? "Atenção: é a sua própria conta. Abaixo de Admin, você perde acesso a esta tela."
     : "";
 
   document.getElementById("dlg-papel").showModal();
@@ -118,7 +118,7 @@ document.getElementById("form-papel").addEventListener("submit", async (evento) 
       return;
     }
 
-    aviso("Papel de " + alvo + " atualizado.", "ok");
+    aviso("Nível de " + alvo + " atualizado para " + rotuloNivel(papel) + ".", "ok");
     await carregar();
   } catch (erroApi) {
     erro.hidden = false;
@@ -169,7 +169,7 @@ document.getElementById("lista").addEventListener("click", async (evento) => {
   const usuario = botao.dataset.usuario;
   const acao = botao.dataset.acao;
 
-  // Papel usa diálogo próprio; não segue o fluxo de recarregar a lista.
+  // Nível usa diálogo próprio; não segue o fluxo de recarregar a lista.
   if (acao === "papel") {
     abrirPapel(usuario, botao.dataset.papel || "usuario");
     return;
@@ -209,9 +209,9 @@ async function iniciar() {
   }
 
   document.getElementById("nome-usuario").textContent =
-    eu.usuario + " (" + eu.papel + ")";
+    eu.usuario + " (" + (eu.nivel || rotuloNivel(eu.papel)) + ")";
 
-  if (!ehAdmin(eu.papel)) {
+  if (!pode(eu, "usuarios")) {
     document.getElementById("restrito").hidden = false;
     return;
   }

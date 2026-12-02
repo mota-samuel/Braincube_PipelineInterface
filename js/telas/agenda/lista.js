@@ -45,10 +45,10 @@ export function renderJobs() {
         '<td data-rotulo="Situação"><span class="selo ' + (ativo ? "ativo" : "pausado") + '">' +
           (ativo ? "ativo" : "pausado") + "</span></td>" +
         '<td data-rotulo="Ações"><div class="linha-acoes">' +
-          '<button type="button" data-acao="editar">editar</button>' +
-          '<button type="button" data-acao="pausar">' + (ativo ? "pausar" : "ativar") + "</button>" +
+          (state.podeEditar ? '<button type="button" data-acao="editar">editar</button>' +
+            '<button type="button" data-acao="pausar">' + (ativo ? "pausar" : "ativar") + "</button>" : "") +
           '<button type="button" data-acao="executar">rodar</button>' +
-          '<button type="button" data-acao="excluir" class="perigo">excluir</button>' +
+          (state.podeEditar ? '<button type="button" data-acao="excluir" class="perigo">excluir</button>' : "") +
         "</div></td>" +
       "</tr>"
     );

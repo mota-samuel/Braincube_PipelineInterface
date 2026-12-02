@@ -32,7 +32,7 @@
   </header>
 
   <div id="restrito" class="desempenho" hidden>
-    <p class="meta">Este painel é restrito a administradores.</p>
+    <p class="meta">Esta tela é restrita aos níveis Admin e Desenvolvedor.</p>
   </div>
 
   <div id="conteudo" hidden>
@@ -50,10 +50,11 @@
         <label>Senha
           <input name="senha" type="password" autocomplete="new-password" required>
         </label>
-        <label>Papel
+        <label>Nível
           <select name="papel">
-            <option value="usuario">usuario</option>
-            <option value="admin">admin</option>
+            <option value="usuario">User</option>
+            <option value="operador">Operador</option>
+            <option value="admin">Admin</option>
           </select>
         </label>
         <button type="submit" class="primario">Criar</button>
@@ -68,7 +69,7 @@
       <thead>
         <tr>
           <th scope="col">Usuário</th>
-          <th scope="col">Papel</th>
+          <th scope="col">Nível</th>
           <th scope="col">Situação</th>
           <th scope="col">Criado em</th>
           <th scope="col">Ações</th>
@@ -83,14 +84,15 @@
 
 <dialog id="dlg-papel" class="dlg">
   <form id="form-papel" method="dialog" novalidate>
-    <h2>Alterar papel</h2>
+    <h2>Alterar nível</h2>
     <p class="meta" id="papel-alvo"></p>
 
     <label class="campo">
-      <span>Papel</span>
+      <span>Nível</span>
       <select id="papel-escolha">
-        <option value="usuario">usuario</option>
-        <option value="admin">admin</option>
+            <option value="usuario">User</option>
+        <option value="operador">Operador</option>
+        <option value="admin">Admin</option>
       </select>
     </label>
 

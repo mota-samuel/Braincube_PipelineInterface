@@ -14,6 +14,8 @@ export const state = {
   jobEmEdicao: null,
   jobParaExecutar: null,
   timer: null,
+  // User só vê e roda; criar, alterar, pausar e excluir é de Operador para cima.
+  podeEditar: false,
 };
 
 
