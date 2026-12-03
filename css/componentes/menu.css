@@ -112,3 +112,11 @@ body.menu-recolhido .menu-rodape button{padding:5px 7px}
   .menu-toggle{display:block}
   .menu-marca{padding-left:56px}
 }
+/* ── senha: atalho no rodapé e aviso de vencimento ── */
+.menu-senha{display:grid; place-items:center; width:30px; height:30px; border-radius:6px; color:var(--menu-fraco); flex:none}
+.menu-senha:hover{background:var(--hover); color:var(--menu-texto)}
+.menu-aviso-senha{display:block; margin:0 10px 8px; padding:8px 12px; border-radius:6px; font-size:12px; font-weight:600;
+  background:var(--aviso-fundo); color:var(--exec); text-decoration:none; white-space:normal}
+.menu-aviso-senha:hover{filter:brightness(.97)}
+.menu-aviso-senha[hidden]{display:none}
+body.menu-recolhido .menu-aviso-senha{display:none}

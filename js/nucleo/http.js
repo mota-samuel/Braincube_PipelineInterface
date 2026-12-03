@@ -42,6 +42,11 @@ export async function requisitar(metodo, caminho, corpo) {
   let dados = null;
   try { dados = await resposta.json(); } catch (_) { dados = null; }
   if (!resposta.ok) {
+    // Senha provisória ou vencida: a API só libera a troca de senha.
+    if (resposta.status === 403 && dados && dados.codigo === "troca_de_senha" &&
+        !location.pathname.endsWith("senha.html")) {
+      location.href = "senha.html";
+    }
     throw new ErroApi(String((dados && dados.erro) || "HTTP " + resposta.status), resposta.status);
   }
   return dados;

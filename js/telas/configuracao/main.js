@@ -51,6 +51,20 @@ const SECOES = [
     ],
   },
   {
+    id: "acesso", titulo: "Acesso e senhas", largo: true, teste: "m365",
+    descricao: "cadastro de usuários pelo e-mail da empresa e regras de senha",
+    campos: [
+      { chave: "validade_senha_dias", rotulo: "Validade da senha (dias; 0 = não vence)", tipo: "number", min: 0, max: 3650 },
+      { chave: "aviso_senha_dias", rotulo: "Avisar antes de vencer (dias)", tipo: "number", min: 0, max: 90 },
+      { chave: "dominios_email", rotulo: "Domínios de e-mail permitidos (um por linha)", tipo: "lista", dica: "empresa.com.br" },
+      { chave: "m365_tenant", rotulo: "Microsoft 365: ID do locatário (tenant)", tipo: "text", dica: "fornecido pela TI" },
+      { chave: "m365_client_id", rotulo: "Microsoft 365: ID do aplicativo (client ID)", tipo: "text", dica: "fornecido pela TI" },
+    ],
+    nota: "Com tenant, ID do aplicativo e segredo preenchidos, o cadastro confere o e-mail no Microsoft 365; " +
+      "sem eles, vale a lista de domínios. A Senha inicial padrão é usada em todo usuário novo ou senha " +
+      "redefinida, e a pessoa a troca no primeiro acesso.",
+  },
+  {
     // As duas seções abaixo gravam no settings.yaml (seção "servidor" da API).
     id: "pastas", titulo: "Pastas e execução", fonte: "servidor", largo: true,
     descricao: "settings.yaml: onde ficam dados, saídas, estado e consultas",
@@ -217,6 +231,15 @@ function montarSecao(def) {
       mb.setAttribute("aria-label", "memory base para o teste");
       rodape.append(mb);
     }
+    if (def.teste === "m365") {
+      const email = document.createElement("input");
+      email.type = "email";
+      email.className = "cfg-mb";
+      email.placeholder = "e-mail para procurar";
+      email.dataset.emailTeste = "1";
+      email.setAttribute("aria-label", "e-mail para procurar no Microsoft 365");
+      rodape.append(email);
+    }
     const testar = criar("button", "botao-secundario", "Testar conexão");
     testar.type = "button";
     testar.dataset.acao = "testar";
@@ -351,13 +374,16 @@ async function testar(cartao) {
   const resultado = cartao.querySelector(".cfg-resultado");
   const botao = cartao.querySelector('[data-acao="testar"]');
   const mb = cartao.querySelector("[data-mb]");
+  const email = cartao.querySelector("[data-email-teste]");
+  const def = SECOES.find((s) => s.id === cartao.dataset.secao) || {};
   botao.disabled = true;
   resultado.className = "cfg-resultado";
   resultado.textContent = "testando…";
   try {
     const r = await configuracao.testar({
-      alvo: dados.secao, valores: dados.valores, segredos: dados.segredos,
+      alvo: def.teste || dados.secao, valores: dados.valores, segredos: dados.segredos,
       memory_base: mb ? mb.value.trim() : undefined,
+      email: email ? email.value.trim() : undefined,
     });
     resultado.className = "cfg-resultado " + (r.ok ? "ok" : "erro");
     resultado.textContent = (r.ok ? "✓ " : "✕ ") + r.mensagem + (r.duracao_ms ? " (" + r.duracao_ms + " ms)" : "");

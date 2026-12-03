@@ -21,7 +21,7 @@ function pintar(usuarios) {
   const alvo = document.getElementById("lista");
 
   if (!usuarios.length) {
-    alvo.innerHTML = '<tr><td colspan="5" class="meta">nenhum usuario cadastrado</td></tr>';
+    alvo.innerHTML = '<tr><td colspan="6" class="meta">nenhum usuario cadastrado</td></tr>';
     return;
   }
 
@@ -35,6 +35,8 @@ function pintar(usuarios) {
       ? '<button type="button" data-acao="senha" data-usuario="' + esc(u.usuario) + '">senha</button>'
       : '<span class="meta" title="python -m src.usuarios">gerenciado no servidor</span>') : [
       '<button type="button" data-acao="senha" data-usuario="' + esc(u.usuario) + '">senha</button>',
+      '<button type="button" data-acao="email" data-usuario="' + esc(u.usuario) +
+        '" data-email="' + esc(u.email || "") + '">e-mail</button>',
 
       // data-papel alimenta o select do diálogo com o valor atual.
       '<button type="button" data-acao="papel" data-usuario="' + esc(u.usuario) +
@@ -51,10 +53,13 @@ function pintar(usuarios) {
 
     return "<tr>" +
       "<td>" + esc(rotulo) + "</td>" +
+      '<td class="' + (u.email ? "" : "meta") + '">' + esc(u.email || "sem e-mail") + "</td>" +
       '<td><span class="tag ' + (ehAdmin(u.papel) ? "ok" : "nunca") + '">' +
         esc(rotuloNivel(u.papel)) + "</span></td>" +
       '<td><span class="tag ' + (u.ativo ? "ok" : "falha") + '">' +
-        (u.ativo ? "ativo" : "inativo") + "</span></td>" +
+        (u.ativo ? "ativo" : "inativo") + "</span>" +
+        (u.trocar_senha ? ' <span class="tag executando" title="Senha provisória: troca no próximo acesso">troca pendente</span>' : "") +
+        "</td>" +
       '<td class="meta">' + esc(dataBr(u.criado_em)) + "</td>" +
       '<td class="acoes">' + acoes + "</td>" +
       "</tr>";
@@ -140,6 +145,13 @@ document.getElementById("sair").addEventListener("click", async () => {
   location.href = "login.html";
 });
 
+// Mostra o login que o e-mail vai gerar (o back confere de verdade).
+document.querySelector('#forma input[name="email"]').addEventListener("input", (evento) => {
+  const texto = evento.target.value.trim().toLowerCase();
+  document.getElementById("login-previsto").textContent = texto.includes("@") && texto.split("@")[0]
+    ? "login: " + texto.split("@")[0] : "";
+});
+
 document.getElementById("forma").addEventListener("submit", async (evento) => {
   evento.preventDefault();
   const campos = new FormData(evento.target);
@@ -147,13 +159,12 @@ document.getElementById("forma").addEventListener("submit", async (evento) => {
 
   botao.disabled = true;
   try {
-    await usuarios.criar({
-      usuario: campos.get("usuario"),
-      senha: campos.get("senha"),
-      papel: campos.get("papel"),
-    });
+    const dados = { email: campos.get("email"), papel: campos.get("papel") };
+    if (campos.get("senha")) dados.senha = campos.get("senha");
+    const criado = await usuarios.criar(dados);
     evento.target.reset();
-    aviso("Usuario criado.", "ok");
+    document.getElementById("login-previsto").textContent = "";
+    aviso("Usuário criado. Login: " + criado.usuario + " — a senha inicial é trocada no primeiro acesso.", "ok");
     await carregar();
   } catch (erro) {
     aviso(erro.message);
@@ -178,11 +189,22 @@ document.getElementById("lista").addEventListener("click", async (evento) => {
   botao.disabled = true;
 
   try {
-    if (acao === "senha") {
-      const nova = prompt("Nova senha para " + usuario + " (minimo 8 caracteres):");
-      if (!nova) return;
-      await usuarios.trocarSenha(usuario, nova);
-      aviso("Senha de " + usuario + " alterada. As sessoes dele foram encerradas.", "ok");
+    if (acao === "senha" && eu && usuario === eu.usuario) {
+      location.href = "senha.html";  // a própria senha: com a atual, na tela de troca
+      return;
+    } else if (acao === "senha") {
+      const nova = prompt("Senha provisória para " + usuario + ".\nDeixe vazio para usar a Senha inicial padrão. " +
+        "A pessoa troca a senha no próximo acesso.");
+      if (nova === null) return;
+      await usuarios.trocarSenha(usuario, nova ? { senha: nova } : {});
+      aviso("Senha de " + usuario + " redefinida; a troca é obrigatória no próximo acesso. " +
+        "As sessões dele foram encerradas.", "ok");
+    } else if (acao === "email") {
+      const email = prompt("E-mail da empresa de " + usuario + " (o login continua " + usuario + "):",
+        botao.dataset.email || "");
+      if (email === null) return;
+      await usuarios.alterar(usuario, { email: email.trim() });
+      aviso(email.trim() ? "E-mail de " + usuario + " atualizado." : "E-mail de " + usuario + " removido.", "ok");
     } else if (acao === "situacao") {
       const ativo = botao.dataset.ativo !== "1";
       await usuarios.alterar(usuario, { ativo });
