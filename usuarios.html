@@ -40,15 +40,16 @@
     <div class="desempenho">
       <div class="desempenho-topo">
         <span class="titulo">Novo usuário</span>
-        <span class="nota">mínimo de 8 caracteres na senha</span>
+        <span class="nota">pelo e-mail da empresa; o login é a parte antes do @ e a senha inicial é trocada no primeiro acesso</span>
       </div>
 
       <form id="forma" class="form-linha">
-        <label>Usuário
-          <input name="usuario" autocomplete="off" required>
+        <label>E-mail
+          <input name="email" type="email" autocomplete="off" required placeholder="nome.sobrenome@empresa.com.br">
+          <small id="login-previsto" class="meta"></small>
         </label>
-        <label>Senha
-          <input name="senha" type="password" autocomplete="new-password" required>
+        <label>Senha inicial (opcional)
+          <input name="senha" type="password" autocomplete="new-password" placeholder="padrão da Configuração">
         </label>
         <label>Nível
           <select name="papel">
@@ -69,6 +70,7 @@
       <thead>
         <tr>
           <th scope="col">Usuário</th>
+          <th scope="col">E-mail</th>
           <th scope="col">Nível</th>
           <th scope="col">Situação</th>
           <th scope="col">Criado em</th>

@@ -160,6 +160,12 @@ def main() -> None:
         editor=editor,
         **extras,
     )
+    try:  # cadastro por e-mail e senha inicial (back com a política de senha); só valores de teste
+        from src.identidade.aplicacao.email_empresa import RegraEmail
+        rotas.regra_email = lambda: RegraEmail(dominios=["exemplo.com"])
+        rotas.senha_inicial = lambda: "Inicial@2026"
+    except ImportError:
+        pass
     try:  # CPU e memória reais do processo de teste (back com o medidor)
         from src.ambiente.infraestrutura.recursos import MonitorRecursos
         rotas.recursos = MonitorRecursos(intervalo_s=1).iniciar().estado

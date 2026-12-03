@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trocar senha - Braincube ETL</title>
+<link rel="icon" type="image/svg+xml" href="img/icone.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="img/icone-32.png">
+<link rel="apple-touch-icon" href="img/icone-180.png">
+<link rel="stylesheet" href="css/base/tokens.css">
+<link rel="stylesheet" href="css/base/base.css">
+<link rel="stylesheet" href="css/telas/login.css">
+</head>
+<body class="login">
+
+<main class="login-caixa senha-caixa">
+  <form id="forma" class="login-form" autocomplete="on" novalidate>
+    <img src="img/icone.svg" alt="" width="48" height="48" class="login-form-icone">
+    <h1>Trocar senha</h1>
+    <p id="motivo" class="login-sub">Defina uma nova senha.</p>
+    <input type="text" name="usuario" id="usuario" autocomplete="username" hidden>
+    <label>Senha atual
+      <input name="atual" type="password" autocomplete="current-password" required>
+    </label>
+    <label>Nova senha
+      <input name="nova" type="password" autocomplete="new-password" required aria-describedby="regras">
+    </label>
+    <label>Confirmar a nova senha
+      <input name="confirma" type="password" autocomplete="new-password" required>
+    </label>
+    <ul id="regras" class="senha-regras" aria-live="polite"></ul>
+    <button type="submit" id="botao">Trocar senha</button>
+    <p id="aviso" role="alert"></p>
+    <p class="login-rodape senha-rodape">
+      <a id="voltar" href="index.html">Voltar ao painel</a>
+      <button type="button" id="sair" class="senha-sair">Sair</button>
+    </p>
+  </form>
+</main>
+
+<script src="config.js"></script>
+<script type="module" src="js/telas/senha/main.js"></script>
+
+</body>
+</html>

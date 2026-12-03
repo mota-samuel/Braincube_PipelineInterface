@@ -15,7 +15,7 @@ test("desenvolvedor configura com senha e o segredo nunca aparece", async ({ pag
   await entrar(page, DEV);
   await expect(page.locator(".menu-itens a:visible")).toHaveText([/Painel/, /Agenda/, /Consultas/, /Usuários/, /Configuração/]);
   await page.click('.menu-itens a[title="Configuração"]');
-  await expect(page.locator(".cfg-cartao[data-secao]")).toHaveCount(6);  // Braincube, E-mail, Ambiente, Identificação, Pastas e Servidor
+  await expect(page.locator(".cfg-cartao[data-secao]")).toHaveCount(7);  // Braincube, E-mail, Ambiente, Identificação, Acesso, Pastas e Servidor
 
   const braincube = page.locator('[data-secao="braincube"]');
   await braincube.locator('[data-campo="braincube"]').fill("filial-sul");
@@ -151,4 +151,23 @@ test("HTTPS: estado na seção Servidor e certificado inválido é recusado", as
   await page.fill("#confirmar-senha", DEV.senha);
   await page.click('#form-confirmar button[type="submit"]');
   await expect(page.locator("#confirmar-erro")).toContainText("certificado não encontrado: painel.pfx");
+});
+
+
+test("Acesso e senhas: senha inicial fraca é recusada e o Microsoft 365 sem dados avisa", async ({ page }) => {
+  await entrar(page, DEV);
+  await page.goto("/configuracao.html");
+  const acesso = page.locator('[data-secao="acesso"]');
+  await expect(acesso.locator('[data-campo="validade_senha_dias"]')).toHaveValue("90");
+  await expect(acesso.locator('[data-segredo="senha_inicial"]')).toContainText("Senha inicial padrão");
+  await acesso.locator('[data-segredo="senha_inicial"] button[data-acao="trocar"]').click();
+  await acesso.locator('[data-novo="senha_inicial"]').fill("123456789");
+  await acesso.locator('button[data-acao="salvar"]').click();
+  await page.fill("#confirmar-senha", DEV.senha);
+  await page.click('#form-confirmar button[type="submit"]');
+  await expect(page.locator("#confirmar-erro")).toContainText("maiúscula");
+  await page.click("#confirmar-cancelar");
+  await acesso.locator("[data-email-teste]").fill("ana@exemplo.com");
+  await acesso.locator('button[data-acao="testar"]').click();
+  await expect(acesso.locator(".cfg-resultado")).toContainText("não configurado");
 });

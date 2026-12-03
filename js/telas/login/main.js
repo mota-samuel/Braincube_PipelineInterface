@@ -7,7 +7,7 @@ import { iniciarGaleria } from "./galeria.js";
 iniciarGaleria(document.querySelector(".galeria"));
 
 sessao()
-  .then(() => { location.href = "index.html"; })
+  .then((s) => { location.href = s.senha && s.senha.trocar ? "senha.html" : "index.html"; })
   .catch(() => { /* sem sessão, segue no login */ });
 
 document.getElementById("forma").addEventListener("submit", async (evento) => {
@@ -40,8 +40,9 @@ document.getElementById("forma").addEventListener("submit", async (evento) => {
   // O login respondeu 200. Falta confirmar que o navegador guardou o
   // cookie; se não guardou, o painel entraria em laço de redirecionamento.
   try {
-    await sessao({ recarregar: true });
-    location.href = "index.html";
+    const atual = await sessao({ recarregar: true });
+    // Primeiro acesso ou senha vencida: direto para a troca.
+    location.href = atual.senha && atual.senha.trocar ? "senha.html" : "index.html";
   } catch (erro) {
     aviso.textContent =
       "Login aceito, mas o navegador descartou o cookie de sessao. " +

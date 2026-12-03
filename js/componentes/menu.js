@@ -21,6 +21,7 @@ const ICONES = {
   usuarios: svg('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5a6.5 6.5 0 0 1 3.5 5.5"/>'),
   sair: svg('<path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 16l4-4-4-4M14 12H4"/>'),
   recolher: svg('<path d="M15 6l-6 6 6 6"/>'),
+  senha: svg('<circle cx="8" cy="15" r="4"/><path d="M10.8 12.2L20 3M16 7l3 3M14 9l2 2"/>'),
   reiniciar: svg('<path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/>'),
   configuracao: svg('<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/>' +
     '<circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>'),
@@ -82,8 +83,12 @@ function criar() {
     '<button type="button" class="menu-recolher" aria-controls="menu-lateral">' +
       '<span class="icone">' + ICONES.recolher + '</span><span class="rotulo">Recolher menu</span>' +
     "</button>" +
+    // Aviso de senha perto de vencer (some quando não há o que avisar).
+    '<a id="menu-aviso-senha" class="menu-aviso-senha" href="senha.html" hidden></a>' +
     '<div class="menu-rodape">' +
       '<span id="menu-usuario"></span>' +
+      '<a id="menu-senha" class="menu-senha" href="senha.html" title="Trocar senha" aria-label="Trocar senha">' +
+        '<span class="icone">' + ICONES.senha + "</span></a>" +
       '<button type="button" id="menu-sair" title="Sair">' +
         '<span class="icone">' + ICONES.sair + '</span><span class="rotulo">Sair</span></button>' +
     "</div>";
@@ -143,6 +148,18 @@ export async function montarMenu() {
     menu.querySelectorAll("[data-permissao]").forEach((el) => {
       el.hidden = !pode(atual, el.dataset.permissao);
     });
+
+    const senha = atual.senha || {};
+    if (senha.trocar) {
+      location.href = "senha.html";  // primeiro acesso ou senha vencida
+      return;
+    }
+    const aviso = menu.querySelector("#menu-aviso-senha");
+    if (senha.avisar) {
+      aviso.textContent = senha.dias_restantes === 0 ? "Sua senha vence hoje · trocar"
+        : "Sua senha vence em " + senha.dias_restantes + (senha.dias_restantes === 1 ? " dia" : " dias") + " · trocar";
+      aviso.hidden = false;
+    }
   } catch (_) {
     // O núcleo HTTP já redireciona para o login em 401. Sem sessao, o menu
     // continua visivel apenas com os itens publicos.
