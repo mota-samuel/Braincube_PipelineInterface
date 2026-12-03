@@ -122,6 +122,31 @@
       </header>
       <div class="grafico-area" id="graf-duracao"></div>
     </article>
+
+    <!-- CPU e memória do próprio serviço (some se o back não medir) -->
+    <article class="bloco" id="bloco-recursos" hidden>
+      <header class="bloco-topo">
+        <div>
+          <h2>Recursos do serviço</h2>
+          <p class="bloco-sub">CPU e memória do processo do ETL · últimos 10 min</p>
+        </div>
+      </header>
+      <div class="recursos">
+        <div class="recurso">
+          <span class="recurso-rotulo">CPU</span>
+          <strong class="recurso-valor" id="rec-cpu">–</strong>
+          <span class="recurso-nota" id="rec-cpu-nota">&nbsp;</span>
+          <div class="recurso-spark" id="rec-cpu-spark"></div>
+        </div>
+        <div class="recurso">
+          <span class="recurso-rotulo">Memória</span>
+          <strong class="recurso-valor" id="rec-mem">–</strong>
+          <span class="recurso-nota" id="rec-mem-nota">&nbsp;</span>
+          <div class="recurso-spark" id="rec-mem-spark"></div>
+        </div>
+      </div>
+      <p class="bloco-sub recurso-rodape" id="rec-rodape"></p>
+    </article>
   </section>
 
   <!-- Jobs -->

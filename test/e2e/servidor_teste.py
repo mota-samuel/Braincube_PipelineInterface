@@ -160,6 +160,11 @@ def main() -> None:
         editor=editor,
         **extras,
     )
+    try:  # CPU e memória reais do processo de teste (back com o medidor)
+        from src.ambiente.infraestrutura.recursos import MonitorRecursos
+        rotas.recursos = MonitorRecursos(intervalo_s=1).iniciar().estado
+    except ImportError:
+        pass
     ServidorApi(rotas, Autenticador(usuarios, b"e2e-segredo-" * 3, 12), usuarios,
                 frontend=FRONT, host="127.0.0.1", porta=opcoes.porta, cookie_secure=False).iniciar()
     print(f"servidor de teste em http://127.0.0.1:{opcoes.porta}/ (dados em {raiz})", flush=True)
