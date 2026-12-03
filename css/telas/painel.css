@@ -231,3 +231,13 @@
   .evento { grid-template-columns: auto 1fr }
   .evento .n { display: none }
 }
+
+/* ── recursos do serviço ── */
+.recursos { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 16px }
+.recurso { display: flex; flex-direction: column; gap: 2px; min-width: 0 }
+.recurso-rotulo { font-size: 12px; color: var(--fraco); font-weight: 600 }
+.recurso-valor { font-size: 28px; font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums }
+.recurso-nota { font-size: 12px; color: var(--fraco) }
+.recurso-spark { margin-top: 6px; min-height: 40px; overflow: hidden }
+.recurso-spark svg { display: block; width: 100%; height: 40px }
+.recurso-rodape { margin-top: 12px }

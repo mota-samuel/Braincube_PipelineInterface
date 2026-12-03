@@ -6,6 +6,7 @@ import { pintarEventos } from "./eventos.js";
 import { pintarExecucoes } from "./execucoes.js";
 import { pintarDuracao, pintarLinhaDoTempo, pintarSerie } from "./graficos.js";
 import { pintarIndicadores } from "./indicadores.js";
+import { esconderRecursos, pintarRecursos } from "./recursos.js";
 import { conexao, dataProxima, pintarEstado } from "./vivo.js";
 
 /* ── filtro de dia ───────────────────────────────────────────── */
@@ -84,6 +85,15 @@ export async function carregarEventos() {
   } catch (erro) { avisar("eventos")(erro); }
 }
 
+export async function carregarRecursos() {
+  try {
+    pintarRecursos(await painel.recursos());
+  } catch (erro) {
+    if (erro.status === 404) esconderRecursos();
+    else avisar("recursos")(erro);
+  }
+}
+
 export const carregarDia = () => Promise.all([carregarHistorico(), carregarDuracoes(), carregarEventos()]);
 
 export async function iniciarLogos() {
@@ -107,10 +117,11 @@ export async function iniciar() {
   montarMenu();
   await carregarEstado();
   await carregarHistorico();
-  await Promise.all([carregarSerie(), carregarDuracoes(), carregarEventos()]);
+  await Promise.all([carregarSerie(), carregarDuracoes(), carregarEventos(), carregarRecursos()]);
 
   setInterval(carregarEstado, 2000);
   setInterval(carregarDia, 10000);
   setInterval(carregarSerie, 60000);
+  setInterval(carregarRecursos, 10000);  // o back mede a cada 10 s
 }
 

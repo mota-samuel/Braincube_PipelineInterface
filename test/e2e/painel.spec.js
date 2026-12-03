@@ -89,3 +89,22 @@ test("menu lateral recolhe, lembra a escolha e expande de novo", async ({ page }
   await expect(page.locator("body")).not.toHaveClass(/menu-recolhido/);
   await expect.poll(largura).toBeGreaterThan(150);
 });
+
+test("cartão de recursos mostra CPU e memória do serviço", async ({ page }) => {
+  const erros = vigiarErros(page);
+  await page.goto("/index.html");
+  const bloco = page.locator("#bloco-recursos");
+  await expect(bloco).toBeVisible();
+  await expect(page.locator("#rec-cpu")).toHaveText(/^\d+(,\d)?%$/);
+  await expect(page.locator("#rec-mem")).toHaveText(/^\d+(,\d+)? (KB|MB|GB)$/);
+  await expect(page.locator("#rec-mem-nota")).toContainText("máquina em");
+  await expect(page.locator("#rec-rodape")).toContainText("No ar desde");
+  expect(erros).toEqual([]);
+});
+
+test("cartão de recursos some quando o back não mede", async ({ page }) => {
+  await page.route(/\/api\/v1\/recursos$/, (rota) => rota.fulfill({ status: 404, json: { erro: "indisponível" } }));
+  await page.goto("/index.html");
+  await expect(page.locator("#kpi-total")).toBeVisible();
+  await expect(page.locator("#bloco-recursos")).toBeHidden();
+});
